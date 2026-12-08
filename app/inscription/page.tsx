@@ -35,10 +35,10 @@ export default async function InscriptionPage() {
       <main className="flex-1 container mx-auto px-4 py-8 md:py-12">
         <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Panel: Rules & Transparency */}
-          <div className="lg:col-span-5 rounded-2xl bg-slate-900 text-white p-7 md:p-9 shadow-sm border border-slate-800 space-y-7">
+          <div className="lg:col-span-5 rounded-2xl bg-linear-to-br from-[#1e3a5f] to-[#0f213a] text-white p-7 md:p-9 shadow-md border border-[#2c4c77]/50 space-y-7">
             <div className="space-y-3">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 text-xs font-semibold tracking-wide">
-                <TreePine className="h-4 w-4 text-emerald-300" />
+                <TreePine className="h-4 w-4 text-amber-300" />
                 {groupName}
               </div>
 
@@ -52,7 +52,7 @@ export default async function InscriptionPage() {
 
             <div className="space-y-3.5">
               <div className="flex items-start gap-3.5 p-4 rounded-xl bg-white/8 border border-white/10">
-                <Calendar className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5" />
+                <Calendar className="h-5 w-5 text-amber-300 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold text-sm">Démarrage : Décembre 2026</p>
                   <p className="text-xs text-white/75 mt-0.5">
@@ -62,7 +62,7 @@ export default async function InscriptionPage() {
               </div>
 
               <div className="flex items-start gap-3.5 p-4 rounded-xl bg-white/8 border border-white/10">
-                <Coins className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5" />
+                <Coins className="h-5 w-5 text-amber-300 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold text-sm">Tarifs solidaires</p>
                   <p className="text-xs text-white/75 mt-0.5 tabular-nums">
@@ -73,7 +73,7 @@ export default async function InscriptionPage() {
               </div>
 
               <div className="flex items-start gap-3.5 p-4 rounded-xl bg-white/8 border border-white/10">
-                <ShieldCheck className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5" />
+                <ShieldCheck className="h-5 w-5 text-amber-300 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold text-sm">Validation par le bureau</p>
                   <p className="text-xs text-white/75 mt-0.5">
@@ -86,7 +86,7 @@ export default async function InscriptionPage() {
             {rules.length > 0 && (
               <div className="pt-4 border-t border-white/15 space-y-3">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/75">
-                  <HeartHandshake className="h-4 w-4 text-emerald-300" />
+                  <HeartHandshake className="h-4 w-4 text-amber-300" />
                   Aides prévues par événement
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">

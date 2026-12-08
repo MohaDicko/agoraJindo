@@ -491,12 +491,12 @@ export function TreasuryDashboardClient({
       {/* ================================================== */}
       {/* HERO FINANCIAL BANNER                              */}
       {/* ================================================== */}
-      <section className="rounded-2xl bg-linear-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white p-7 md:p-10 shadow-md border border-emerald-700/40">
+      <section className="rounded-2xl bg-linear-to-br from-[#1e3a5f] via-[#1a3354] to-[#0f213a] text-white p-7 md:p-10 shadow-md border border-[#2c4c77]/50">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
           <div className="space-y-4 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-white/10 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                 Transparence Totale • Temps Réel
               </span>
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/20 border border-white/10 text-xs font-semibold">
@@ -524,13 +524,13 @@ export function TreasuryDashboardClient({
                   <span className="text-white/85">
                     Collecte {getMonthLabel(latestMonth.year, latestMonth.month)}
                   </span>
-                  <span className="tabular-nums text-emerald-300">
+                  <span className="tabular-nums text-amber-300">
                     {formatFCFA(latestMonthCollected)} / {formatFCFA(expectedMonthlyTotal)} ({latestMonthRate}%)
                   </span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-white/15 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-emerald-400 transition-all duration-500"
+                    className="h-full rounded-full bg-amber-400 transition-all duration-500"
                     style={{ width: `${latestMonthRate}%` }}
                   />
                 </div>

@@ -34,12 +34,12 @@ interface TreasuryChartsProps {
 }
 
 const PIE_COLORS = [
-  "#2f7d4e", // Savannah green
-  "#d49538", // Desert gold
-  "#3b7ea1", // Deep sky
-  "#c9653b", // Terracotta
-  "#7a5c9e", // Plum
-  "#5a8f7b", // Sage
+  "#1e3a5f", // Royal Navy
+  "#d97706", // Warm Gold
+  "#c2410c", // Terracotta
+  "#0369a1", // Sapphire Blue
+  "#7c3aed", // Plum
+  "#be123c", // Crimson
 ]
 
 export function TreasuryCharts({ monthlyFlow, eventBreakdown }: TreasuryChartsProps) {
@@ -93,13 +93,13 @@ export function TreasuryCharts({ monthlyFlow, eventBreakdown }: TreasuryChartsPr
                   />
                   <Bar
                     dataKey="entrees"
-                    fill="#2f7d4e"
+                    fill="#1e3a5f"
                     radius={[10, 10, 0, 0]}
                     maxBarSize={42}
                   />
                   <Bar
                     dataKey="sorties"
-                    fill="#d49538"
+                    fill="#d97706"
                     radius={[10, 10, 0, 0]}
                     maxBarSize={42}
                   />

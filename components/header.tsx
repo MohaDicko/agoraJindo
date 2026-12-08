@@ -49,12 +49,12 @@ export function Header() {
           {/* Brand + Primary Navigation */}
           <div className="flex items-center gap-8 h-full">
             <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="h-9 w-9 rounded-xl bg-linear-to-br from-emerald-700 to-teal-900 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+              <div className="h-9 w-9 rounded-xl bg-linear-to-br from-[#1e3a5f] to-[#0f213a] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
                 <GitFork className="h-4 w-4 text-amber-300" />
               </div>
               <div className="leading-none">
                 <span className="font-serif text-lg font-semibold text-foreground tracking-tight">
-                  Agora <span className="text-primary">Jindo</span>
+                  Agora <span className="text-amber-600">Jindo</span>
                 </span>
               </div>
             </Link>

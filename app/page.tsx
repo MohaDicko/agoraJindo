@@ -176,17 +176,17 @@ export default async function DashboardPage() {
           </div>
 
           {/* Live Treasury Card */}
-          <div className="lg:col-span-5 rounded-2xl bg-linear-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white p-7 md:p-9 flex flex-col justify-between gap-6 shadow-md border border-emerald-700/40">
+          <div className="lg:col-span-5 rounded-2xl bg-linear-to-br from-[#1e3a5f] via-[#1a3354] to-[#0f213a] text-white p-7 md:p-9 flex flex-col justify-between gap-6 shadow-md border border-[#2c4c77]/50">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/15 text-xs font-semibold uppercase tracking-wider text-amber-300">
+                <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/12 text-xs font-semibold uppercase tracking-wider text-amber-300">
                   <ShieldCheck className="h-4 w-4" />
                   Caisse en temps réel
                 </span>
-                <span className="text-xs text-emerald-100/80">Depuis déc. 2026</span>
+                <span className="text-xs text-blue-100/80">Depuis déc. 2026</span>
               </div>
               <div>
-                <p className="text-xs text-emerald-100/80">Solde disponible</p>
+                <p className="text-xs text-blue-100/80">Solde disponible</p>
                 <p className="font-serif text-4xl md:text-5xl font-semibold tabular-nums mt-1 text-white">
                   {formatFCFA(treasuryBalance)}
                 </p>
@@ -195,19 +195,19 @@ export default async function DashboardPage() {
 
             <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/15 text-xs">
               <div>
-                <p className="text-emerald-100/75">Encaissé</p>
-                <p className="font-semibold text-sm tabular-nums mt-0.5 text-emerald-200">
+                <p className="text-blue-100/75">Encaissé</p>
+                <p className="font-semibold text-sm tabular-nums mt-0.5 text-sky-200">
                   {formatFCFA(totalCollected)}
                 </p>
               </div>
               <div>
-                <p className="text-emerald-100/75">Dépensé</p>
+                <p className="text-blue-100/75">Dépensé</p>
                 <p className="font-semibold text-sm tabular-nums mt-0.5 text-amber-200">
                   {formatFCFA(totalSpent)}
                 </p>
               </div>
               <div>
-                <p className="text-emerald-100/75">Cotisants</p>
+                <p className="text-blue-100/75">Cotisants</p>
                 <p className="font-semibold text-sm tabular-nums mt-0.5 text-white">
                   {activeCotisants} actifs{pendingCotisants > 0 ? ` (+${pendingCotisants})` : ""}
                 </p>
@@ -230,13 +230,13 @@ export default async function DashboardPage() {
               label: "Membres dans l'arbre",
               value: totalMembers,
               Icon: Users,
-              iconBg: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400",
+              iconBg: "bg-blue-600/12 text-blue-700 dark:text-blue-400",
             },
             {
               label: "Générations",
               value: totalGenerations,
               Icon: History,
-              iconBg: "bg-blue-500/12 text-blue-700 dark:text-blue-400",
+              iconBg: "bg-orange-600/12 text-orange-700 dark:text-orange-400",
             },
             {
               label: "Doyen de la famille",
