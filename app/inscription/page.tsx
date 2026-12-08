@@ -40,10 +40,10 @@ export default async function InscriptionPage() {
               </div>
 
               <h1 className="font-serif text-3xl md:text-4xl font-semibold leading-tight tracking-tight">
-                Inscription à la caisse familiale
+                Inscription des jeunes cotisants
               </h1>
               <p className="text-white/80 text-sm leading-relaxed">
-                Chaque membre inscrit accède en temps réel à l&apos;état des finances, aux cotisations encaissées, aux dépenses par événement et à l&apos;arbre généalogique.
+                Ce formulaire est destiné aux jeunes du groupe familial qui cotisent. Les parents et aînés figurant dans l&apos;arbre généalogique ne cotisent pas.
               </p>
             </div>
 

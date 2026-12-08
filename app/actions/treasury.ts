@@ -73,7 +73,7 @@ const reviewMemberSchema = z.object({
 
 const updateMemberProfileSchema = z.object({
   memberId: z.string().trim().min(1, "Identifiant de membre invalide."),
-  activityStatus: z.enum(["ACTIVE", "INACTIVE"]),
+  activityStatus: z.enum(["ACTIVE", "INACTIVE", "EXEMPT"]),
   role: z.enum(["MEMBER", "TREASURER", "ADMIN"]).optional(),
 })
 
@@ -304,7 +304,12 @@ export async function updateMemberTreasuryProfileAction(rawInput: z.infer<typeof
     }
     const input = parsed.data
 
-    const monthlyFee = input.activityStatus === "ACTIVE" ? ACTIVE_MONTHLY_FEE : INACTIVE_MONTHLY_FEE
+    const monthlyFee =
+      input.activityStatus === "EXEMPT"
+        ? 0
+        : input.activityStatus === "ACTIVE"
+        ? ACTIVE_MONTHLY_FEE
+        : INACTIVE_MONTHLY_FEE
     const updateData: { activityStatus: string; monthlyFee: number; role?: string } = {
       activityStatus: input.activityStatus,
       monthlyFee,

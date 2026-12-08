@@ -16,11 +16,11 @@ import { cn } from "@/lib/utils"
 import {
   Search,
   Menu,
-  TreePine,
+  GitFork,
   LayoutDashboard,
   Users,
   Plus,
-  Wallet,
+  Landmark,
   LogOut,
   UserPlus,
   Shield,
@@ -31,8 +31,8 @@ import { getRoleLabel } from "@/lib/treasury-utils"
 
 const navigation = [
   { name: "Accueil", href: "/", icon: LayoutDashboard },
-  { name: "Caisse", href: "/caisse", icon: Wallet },
-  { name: "Arbre", href: "/tree", icon: TreePine },
+  { name: "Caisse", href: "/caisse", icon: Landmark },
+  { name: "Arbre", href: "/tree", icon: GitFork },
   { name: "Membres", href: "/members", icon: Users },
   { name: "Recherche", href: "/search", icon: Search },
 ]
@@ -50,7 +50,7 @@ export function Header() {
           <div className="flex items-center gap-8 h-full">
             <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
               <div className="h-9 w-9 rounded-xl bg-linear-to-br from-emerald-700 to-teal-900 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-                <TreePine className="h-4 w-4 text-amber-300" />
+                <GitFork className="h-4 w-4 text-amber-300" />
               </div>
               <div className="leading-none">
                 <span className="font-serif text-lg font-semibold text-foreground tracking-tight">
@@ -144,7 +144,7 @@ export function Header() {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild className="rounded-lg cursor-pointer">
                     <Link href="/caisse" className="flex items-center gap-2.5">
-                      <Wallet className="h-4 w-4 text-primary" />
+                      <Landmark className="h-4 w-4 text-primary" />
                       <span>Caisse familiale</span>
                     </Link>
                   </DropdownMenuItem>

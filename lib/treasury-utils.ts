@@ -71,6 +71,7 @@ export function getRoleLabel(role?: string | null): string {
 }
 
 export function getActivityStatusLabel(status: string): string {
+  if (status === "EXEMPT") return "Parent / Aîné (Exempté)"
   return status === "INACTIVE" ? "Sans activité" : "En activité"
 }
 

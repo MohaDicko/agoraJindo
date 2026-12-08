@@ -61,7 +61,7 @@ import {
   GraduationCap,
   Download,
   Receipt,
-  MessageCircle,
+  Banknote,
   Calendar,
   FileSpreadsheet,
   Heart,
@@ -71,6 +71,14 @@ import {
   Sparkles,
   Gift,
 } from "lucide-react"
+
+function WhatsAppIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.07c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.8-4.17-4.95-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.19 0 .38.01.55.01.18 0 .42-.07.65.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.69-.17 1.37z" />
+    </svg>
+  )
+}
 
 function getEventIconConfig(iconName: string) {
   switch (iconName) {
@@ -183,6 +191,10 @@ export function TreasuryDashboardClient({
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const activeMembers = useMemo(() => members.filter((m) => m.status === "ACTIVE"), [members])
+  const cotisantMembers = useMemo(
+    () => activeMembers.filter((m) => m.monthlyFee > 0 && m.activityStatus !== "EXEMPT"),
+    [activeMembers]
+  )
   const pendingMembers = useMemo(() => members.filter((m) => m.status === "PENDING"), [members])
 
   const totalCollected = useMemo(
@@ -301,9 +313,9 @@ export function TreasuryDashboardClient({
     return Array.from(map.entries()).map(([name, value]) => ({ name, value }))
   }, [events])
 
-  // Filtered members for monthly grid
+  // Filtered members for monthly grid (cotisants uniquement — les parents/exemptés ne cotisent pas)
   const filteredActiveMembers = useMemo(() => {
-    return activeMembers.filter((m) => {
+    return cotisantMembers.filter((m) => {
       if (activityFilter !== "ALL" && m.activityStatus !== activityFilter) return false
       if (!memberSearch.trim()) return true
       const q = memberSearch.toLowerCase()
@@ -313,7 +325,7 @@ export function TreasuryDashboardClient({
         (m.city || "").toLowerCase().includes(q)
       )
     })
-  }, [activeMembers, activityFilter, memberSearch])
+  }, [cotisantMembers, activityFilter, memberSearch])
 
   const yearMonths = useMemo(() => getMonthsForYear(selectedYear), [selectedYear])
 
@@ -339,16 +351,18 @@ export function TreasuryDashboardClient({
     }
   }
 
-  async function handleToggleActivity(member: SerializedMember) {
+  async function handleActivityStatusChange(
+    member: SerializedMember,
+    nextStatus: "ACTIVE" | "INACTIVE" | "EXEMPT"
+  ) {
     setBusyId(member.id)
     try {
-      const nextStatus = member.activityStatus === "ACTIVE" ? "INACTIVE" : "ACTIVE"
       const res = await updateMemberTreasuryProfileAction({
         memberId: member.id,
         activityStatus: nextStatus,
       })
       if (!res.success) toast.error(res.error)
-      else toast.success(`${member.name} passé(e) en : ${getActivityStatusLabel(nextStatus)}`)
+      else toast.success(`${member.name} : ${getActivityStatusLabel(nextStatus)}`)
     } finally {
       setBusyId(null)
     }
@@ -359,7 +373,7 @@ export function TreasuryDashboardClient({
     try {
       const res = await updateMemberTreasuryProfileAction({
         memberId: member.id,
-        activityStatus: member.activityStatus as "ACTIVE" | "INACTIVE",
+        activityStatus: member.activityStatus as "ACTIVE" | "INACTIVE" | "EXEMPT",
         role,
       })
       if (!res.success) toast.error(res.error)
@@ -384,7 +398,7 @@ export function TreasuryDashboardClient({
     }
   }
 
-  const memberOptions = activeMembers.map((m) => ({
+  const memberOptions = cotisantMembers.map((m) => ({
     id: m.id,
     name: m.name,
     email: m.email,
@@ -536,7 +550,7 @@ export function TreasuryDashboardClient({
                   }}
                   className="h-13 px-6 rounded-2xl bg-white text-primary hover:bg-white/90 font-black shadow-xl gap-2"
                 >
-                  <Plus className="h-5 w-5" />
+                  <Banknote className="h-5 w-5" />
                   Encaisser une cotisation
                 </Button>
                 <Button
@@ -1062,7 +1076,7 @@ export function TreasuryDashboardClient({
                                     aria-label={`Rappel WhatsApp pour ${member.name}`}
                                     className="inline-flex items-center justify-center h-8 w-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500 hover:text-white transition-colors"
                                   >
-                                    <MessageCircle className="h-4 w-4" />
+                                    <WhatsAppIcon className="h-4 w-4" />
                                   </a>
                                 )
                               })()}
@@ -1356,15 +1370,22 @@ export function TreasuryDashboardClient({
 
                   {canManage && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
+                      <Select
+                        value={m.activityStatus}
                         disabled={busyId === m.id}
-                        onClick={() => handleToggleActivity(m)}
-                        className="rounded-xl text-xs font-bold"
+                        onValueChange={(val) =>
+                          handleActivityStatusChange(m, val as "ACTIVE" | "INACTIVE" | "EXEMPT")
+                        }
                       >
-                        Basculer en {m.activityStatus === "ACTIVE" ? "1 000 F (Sans activité)" : "2 000 F (En activité)"}
-                      </Button>
+                        <SelectTrigger className="w-52 h-9 rounded-xl text-xs font-bold">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ACTIVE">En activité (2 000 F/mois)</SelectItem>
+                          <SelectItem value="INACTIVE">Sans activité (1 000 F/mois)</SelectItem>
+                          <SelectItem value="EXEMPT">Parent / Aîné (Exempté - 0 F)</SelectItem>
+                        </SelectContent>
+                      </Select>
                       {isAdmin && (
                         <Select
                           value={m.role}
