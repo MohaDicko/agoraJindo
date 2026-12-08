@@ -14,10 +14,10 @@ export async function updatePersonAction(id: string, data: z.infer<typeof update
     // 1. Validation de session
     const session = await getServerSession(authOptions)
 
-    if (!session || !session.user || (session as any).user.role === "VIEWER") {
+    if (!session || !session.user || (session as any).user.role !== "ADMIN") {
         return {
             success: false,
-            error: "Vous n'avez pas les droits nécessaires pour modifier les membres."
+            error: "Action réservée à l'administrateur."
         }
     }
 

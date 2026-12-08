@@ -5,9 +5,12 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+  // Pour la production PostgreSQL / Supabase, décommentez ci-dessous :
+  // provider  = "postgresql"
+  // url       = env("DATABASE_URL")
+  // directUrl = env("DIRECT_URL")
 }
 
 // NextAuth Models
@@ -49,8 +52,11 @@ model User {
   sessions      Session[]
   
   // Relations applicatives
-  memberships   FamilyMember[]
-  createdPeople Person[]  @relation("CreatedBy")
+  memberships            FamilyMember[]
+  createdPeople          Person[]       @relation("CreatedBy")
+  recordedContributions  Contribution[] @relation("RecordedContributions")
+  recordedFamilyEvents   FamilyEvent[]  @relation("RecordedFamilyEvents")
+  validatedMemberships   FamilyMember[] @relation("ValidatedMembers")
 }
 
 model VerificationToken {
@@ -98,6 +104,9 @@ model Person {
   
   // Événements de vie
   lifeEvents  LifeEvent[]
+
+  // Lien éventuel vers un compte membre cotisant
+  familyMembers FamilyMember[]
   
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -157,17 +166,109 @@ model Family {
 }
 
 model FamilyMember {
-  id        String   @id @default(cuid())
-  userId    String
-  familyId  String
-  role      String   @default("MEMBER") // SQLite doesn't support Enums
-  
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  family    Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  
-  createdAt DateTime @default(now())
-  
+  id             String    @id @default(cuid())
+  userId         String
+  familyId       String
+  role           String    @default("MEMBER") // ADMIN, TREASURER, MEMBER, VIEWER
+  status         String    @default("ACTIVE") // PENDING, ACTIVE, SUSPENDED
+  activityStatus String    @default("ACTIVE") // ACTIVE (2000 F CFA) | INACTIVE (1000 F CFA)
+  monthlyFee     Int       @default(2000)
+  phone          String?
+  city           String?
+  profession     String?
+  personId       String?
+  joinedAt       DateTime  @default(now())
+  validatedAt    DateTime?
+  validatedById  String?
+
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family         Family    @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  person         Person?   @relation(fields: [personId], references: [id], onDelete: SetNull)
+  validatedBy    User?     @relation("ValidatedMembers", fields: [validatedById], references: [id], onDelete: SetNull)
+
+  contributions  Contribution[]
+  benefitEvents  FamilyEvent[]
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
+
   @@unique([userId, familyId])
   @@index([familyId])
   @@index([userId])
+  @@index([status])
+}
+
+// ==========================================
+// Treasury & Contributions Models (Agora Jindo)
+// ==========================================
+
+model TreasurySetting {
+  id          String   @id @default("default")
+  groupName   String   @default("Agora Jindo")
+  startYear   Int      @default(2026)
+  startMonth  Int      @default(12) // Décembre 2026
+  activeFee   Int      @default(2000) // En activité : 2000 F CFA
+  inactiveFee Int      @default(1000) // Sans activité : 1000 F CFA
+  currency    String   @default("F CFA")
+  updatedAt   DateTime @updatedAt
+}
+
+model Contribution {
+  id            String   @id @default(cuid())
+  memberId      String
+  year          Int
+  month         Int      // 1 à 12 (début : 12/2026)
+  amount        Int      // Montant en F CFA (2000 ou 1000)
+  paymentMethod String   @default("ESPECES") // WAVE, ORANGE_MONEY, FREE_MONEY, ESPECES, VIREMENT, AUTRE
+  reference     String?
+  note          String?
+  paidAt        DateTime @default(now())
+  recordedById  String
+  createdAt     DateTime @default(now())
+
+  member        FamilyMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  recordedBy    User         @relation("RecordedContributions", fields: [recordedById], references: [id])
+
+  @@unique([memberId, year, month])
+  @@index([memberId])
+  @@index([year, month])
+  @@index([paidAt])
+}
+
+model EventBenefitRule {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  label       String
+  amount      Int      // Montant arrêté en F CFA
+  description String?
+  icon        String   @default("Gift")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  events      FamilyEvent[]
+}
+
+model FamilyEvent {
+  id                  String   @id @default(cuid())
+  title               String
+  ruleId              String?
+  eventType           String
+  beneficiaryMemberId String?
+  beneficiaryName     String
+  amount              Int      // Montant décaissé en F CFA
+  eventDate           DateTime @default(now())
+  paymentMethod       String   @default("ESPECES")
+  reference           String?
+  description         String?
+  recordedById        String
+  createdAt           DateTime @default(now())
+
+  rule                EventBenefitRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  beneficiaryMember   FamilyMember?     @relation(fields: [beneficiaryMemberId], references: [id], onDelete: SetNull)
+  recordedBy          User              @relation("RecordedFamilyEvents", fields: [recordedById], references: [id])
+
+  @@index([eventDate])
+  @@index([beneficiaryMemberId])
+  @@index([ruleId])
 }

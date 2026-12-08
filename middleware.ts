@@ -9,14 +9,10 @@ export default withAuth({
 export const config = {
     matcher: [
         /*
-         * Match all request paths except for the ones starting with:
-         * - api/auth (NextAuth endpoints)
-         * - login (login page)
-         * - _next/static (static files)
-         * - _next/image (image optimization files)
-         * - favicon.ico (favicon file)
-         * - public files (images, etc)
+         * La consultation (/, /caisse, /tree, /members, /search, /inscription) est ouverte
+         * sans authentification pour une transparence totale.
+         * Seule la création de nouvelles fiches généalogiques (/person/new) exige une session.
          */
-        "/((?!api/auth|login|_next/static|_next/image|favicon.ico|.*\\.png|.*\\.jpg|.*\\.svg|.*\\.webp).*)",
+        "/person/new",
     ],
 }

@@ -13,8 +13,8 @@ export async function addLifeEventAction(personId: string, data: {
     place?: string
 }) {
     const session = await getServerSession(authOptions)
-    if (!session || !session.user || (session as any).user.role === "VIEWER") {
-        return { success: false, error: "Vous n'avez pas les droits nécessaires pour ajouter des événements." }
+    if (!session || !session.user || (session as any).user.role !== "ADMIN") {
+        return { success: false, error: "Action réservée à l'administrateur." }
     }
 
     try {

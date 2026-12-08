@@ -16,11 +16,11 @@ export async function createPersonAction(data: z.infer<typeof personSchema>) {
         // 1. Validation de session
         const session = await getServerSession(authOptions)
 
-        if (!session || !session.user || (session as any).user.role === "VIEWER") {
-            console.log(`Error: No permission (VIEWER)`);
+        if (!session || !session.user || (session as any).user.role !== "ADMIN") {
+            console.log(`Error: No permission (ADMIN required)`);
             return {
                 success: false,
-                error: "Vous n'avez pas les droits nécessaires pour ajouter des membres."
+                error: "Action réservée à l'administrateur."
             }
         }
 

@@ -39,6 +39,12 @@ export const authOptions: NextAuthOptions = {
                 )
 
                 if (membership && membership.user) {
+                    if (membership.status === "PENDING") {
+                        throw new Error("PENDING_APPROVAL")
+                    }
+                    if (membership.status === "SUSPENDED") {
+                        throw new Error("SUSPENDED")
+                    }
                     return {
                         id: membership.user.id,
                         email: membership.user.email,
@@ -47,8 +53,7 @@ export const authOptions: NextAuthOptions = {
                     }
                 }
 
-                // Cas spécial : si c'est le code de démo et que l'utilisateur n'existe pas, on le crée 
-                // (On garde ça pour faciliter vos tests si vous voulez tester de nouveaux emails)
+                // Cas spécial démo : création rapide pour tests avec DEMO123
                 if ((credentials.code === "DICKO2026" && credentials.email.toLowerCase() === "mohamed@dicko.com") || credentials.code === "DEMO123") {
                     let user = await prisma.user.findUnique({
                         where: { email: credentials.email.toLowerCase() }
@@ -58,7 +63,7 @@ export const authOptions: NextAuthOptions = {
                         user = await prisma.user.create({
                             data: {
                                 email: credentials.email.toLowerCase(),
-                                name: "Mohamed Dicko",
+                                name: credentials.email.split("@")[0],
                             }
                         })
 
@@ -66,7 +71,11 @@ export const authOptions: NextAuthOptions = {
                             data: {
                                 userId: user.id,
                                 familyId: family.id,
-                                role: credentials.code === "DICKO2026" ? "ADMIN" : "MEMBER"
+                                role: credentials.code === "DICKO2026" ? "ADMIN" : "MEMBER",
+                                status: "ACTIVE",
+                                activityStatus: "ACTIVE",
+                                monthlyFee: 2000,
+                                validatedAt: new Date(),
                             }
                         })
                     }
@@ -88,10 +97,11 @@ export const authOptions: NextAuthOptions = {
                 session.user.id = token.sub
 
                 const membership = await prisma.familyMember.findFirst({
-                    where: { userId: token.sub }
+                    where: { userId: token.sub, status: "ACTIVE" }
                 })
 
                 session.user.role = membership?.role || "VIEWER"
+                session.user.memberId = membership?.id
             }
             return session
         },

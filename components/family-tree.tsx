@@ -2,7 +2,9 @@
 
 import type React from "react"
 
-import { useCallback, useMemo, useState, useEffect } from "react"
+import { useCallback, useMemo, useState, useEffect, useRef } from "react"
+import { toPng } from "html-to-image"
+import { toast } from "sonner"
 import {
   ReactFlow,
   Background,
@@ -27,8 +29,9 @@ import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Button } from "@/components/ui/button"
 import { generateTreeLayout, getDirectLineage, calculateRelationshipPath } from "@/lib/genealogy-utils"
+import { applyDagreTreeLayout, type TreeDirection } from "@/lib/tree-layout-dagre"
 import type { Person, FamilyTreeNode } from "@/lib/types"
-import { ZoomIn, ZoomOut, Maximize2, Users, GitBranch, Info, X } from "lucide-react"
+import { ZoomIn, ZoomOut, Maximize2, Users, GitBranch, Info, X, Download, ArrowDownUp, ArrowLeftRight } from "lucide-react"
 
 interface FamilyTreeProps {
   persons: Person[]
@@ -55,6 +58,9 @@ export function FamilyTree({ persons, rootPersonId, onPersonSelect, initialFocus
   const [selectedAncestorId, setSelectedAncestorId] = useState<string | null>(initialFocusId || null)
   const [maxGenerations, setMaxGenerations] = useState(5)
   const [showRelationship, setShowRelationship] = useState<string | null>(null)
+  const [direction, setDirection] = useState<TreeDirection>("TB")
+  const [isExporting, setIsExporting] = useState(false)
+  const treeWrapperRef = useRef<HTMLDivElement | null>(null)
 
   const personsMap = useMemo(() => createPersonsMapFromArray(persons), [persons])
   const rootPerson = personsMap.get(rootPersonId)
@@ -71,8 +77,9 @@ export function FamilyTree({ persons, rootPersonId, onPersonSelect, initialFocus
       }
     }
 
-    return generateTreeLayout(rootPerson, personsMap, maxGenerations, highlightLineage)
-  }, [rootPerson, personsMap, maxGenerations, viewMode, selectedAncestorId])
+    const raw = generateTreeLayout(rootPerson, personsMap, maxGenerations, highlightLineage)
+    return applyDagreTreeLayout(raw.nodes as Node[], raw.edges as Edge[], direction)
+  }, [rootPerson, personsMap, maxGenerations, viewMode, selectedAncestorId, direction])
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes as Node[])
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges as Edge[])
@@ -123,8 +130,38 @@ export function FamilyTree({ persons, rootPersonId, onPersonSelect, initialFocus
     )
   }
 
+  async function handleExportPng() {
+    if (!treeWrapperRef.current) return
+    setIsExporting(true)
+    try {
+      const dataUrl = await toPng(treeWrapperRef.current, {
+        backgroundColor: "#f8f6f2",
+        pixelRatio: 2,
+        filter: (node) => {
+          if (node instanceof HTMLElement) {
+            return (
+              !node.classList.contains("react-flow__controls") &&
+              !node.classList.contains("react-flow__minimap") &&
+              !node.classList.contains("react-flow__panel")
+            )
+          }
+          return true
+        },
+      })
+      const link = document.createElement("a")
+      link.download = `arbre-genealogique-${rootPerson?.lastName?.toLowerCase() || "agora-jindo"}.png`
+      link.href = dataUrl
+      link.click()
+      toast.success("Arbre généalogique exporté en image PNG HD !")
+    } catch {
+      toast.error("Impossible d'exporter l'image de l'arbre.")
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
   return (
-    <div className="h-full w-full rounded-lg border border-border overflow-hidden bg-card">
+    <div ref={treeWrapperRef} className="h-full w-full rounded-lg border border-border overflow-hidden bg-card">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -232,6 +269,46 @@ export function FamilyTree({ persons, rootPersonId, onPersonSelect, initialFocus
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="pt-2 border-t border-border/60 space-y-2">
+                <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">
+                  Disposition automatique (Dagre)
+                </Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={direction === "TB" ? "default" : "outline"}
+                    onClick={() => setDirection("TB")}
+                    className="rounded-xl gap-1.5 text-xs font-bold"
+                  >
+                    <ArrowDownUp className="h-3.5 w-3.5" />
+                    Vertical
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={direction === "LR" ? "default" : "outline"}
+                    onClick={() => setDirection("LR")}
+                    className="rounded-xl gap-1.5 text-xs font-bold"
+                  >
+                    <ArrowLeftRight className="h-3.5 w-3.5" />
+                    Horizontal
+                  </Button>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isExporting}
+                onClick={handleExportPng}
+                className="w-full rounded-xl gap-2 font-bold"
+              >
+                <Download className="h-4 w-4" />
+                {isExporting ? "Export en cours..." : "Exporter l'arbre (PNG HD)"}
+              </Button>
             </CardContent>
           </Card>
         </Panel>
