@@ -31,7 +31,7 @@ import {
 } from "lucide-react"
 
 interface RegistrationFormProps {
-  persons: Array<{ id: string; firstName: string; lastName: string }>
+  persons: Array<{ id: string; firstName: string; lastName: string; gender: string }>
   activeFee: number
   inactiveFee: number
   groupName: string
@@ -51,10 +51,18 @@ export function RegistrationForm({
   const [profession, setProfession] = useState("")
   const [activityStatus, setActivityStatus] = useState<"ACTIVE" | "INACTIVE">("ACTIVE")
   const [personId, setPersonId] = useState<string>("NONE")
+  const [gender, setGender] = useState<"MALE" | "FEMALE">("MALE")
+  const [birthDate, setBirthDate] = useState("")
+  const [birthPlace, setBirthPlace] = useState("")
+  const [fatherPersonId, setFatherPersonId] = useState<string>("NONE")
+  const [motherPersonId, setMotherPersonId] = useState<string>("NONE")
+  const [spousePersonId, setSpousePersonId] = useState<string>("NONE")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
   const selectedFee = activityStatus === "ACTIVE" ? activeFee : inactiveFee
+  const malePersons = persons.filter((p) => p.gender === "MALE")
+  const femalePersons = persons.filter((p) => p.gender === "FEMALE")
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -70,6 +78,12 @@ export function RegistrationForm({
         profession,
         activityStatus,
         personId: personId === "NONE" ? null : personId,
+        gender,
+        birthDate,
+        birthPlace,
+        fatherPersonId: fatherPersonId === "NONE" ? null : fatherPersonId,
+        motherPersonId: motherPersonId === "NONE" ? null : motherPersonId,
+        spousePersonId: spousePersonId === "NONE" ? null : spousePersonId,
       })
 
       if (!res.success) {
@@ -319,19 +333,27 @@ export function RegistrationForm({
         </div>
       </div>
 
-      {/* Optional link to Family Tree */}
-      {persons.length > 0 && (
+      {/* Genealogy Filiation Section (Auto-populates Tree on Admin Approval) */}
+      <div className="rounded-2xl border border-border bg-muted/25 p-5 space-y-4">
+        <div className="flex items-center gap-2">
+          <TreePine className="h-4 w-4 text-primary" />
+          <p className="text-xs font-bold uppercase tracking-wider text-foreground">
+            Position dans l&apos;arbre généalogique
+          </p>
+        </div>
+
         <div className="space-y-2">
-          <Label className="font-bold text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <TreePine className="h-3.5 w-3.5 text-primary" />
-            Votre fiche dans l&apos;arbre généalogique (optionnel)
+          <Label className="text-xs font-semibold text-muted-foreground">
+            Fiche existante dans l&apos;arbre
           </Label>
           <Select value={personId} onValueChange={setPersonId}>
-            <SelectTrigger className="h-12 rounded-xl bg-background/80">
-              <SelectValue placeholder="Sélectionner votre nom si déjà présent dans l'arbre" />
+            <SelectTrigger className="h-11 rounded-xl bg-background">
+              <SelectValue placeholder="Sélectionner si vous êtes déjà dans l'arbre" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="NONE">Je ne suis pas encore dans l&apos;arbre / Lier plus tard</SelectItem>
+              <SelectItem value="NONE">
+                Créer automatiquement ma fiche lors de la validation Admin
+              </SelectItem>
               {persons.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
                   {p.firstName} {p.lastName}
@@ -340,7 +362,105 @@ export function RegistrationForm({
             </SelectContent>
           </Select>
         </div>
-      )}
+
+        {personId === "NONE" && (
+          <div className="space-y-4 pt-2 border-t border-border/60">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-muted-foreground">Genre *</Label>
+                <Select value={gender} onValueChange={(v) => setGender(v as "MALE" | "FEMALE")}>
+                  <SelectTrigger className="h-11 rounded-xl bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MALE">Homme</SelectItem>
+                    <SelectItem value="FEMALE">Femme</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="birthDate" className="text-xs font-semibold text-muted-foreground">
+                  Date de naissance
+                </Label>
+                <Input
+                  id="birthDate"
+                  type="date"
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                  className="h-11 rounded-xl bg-background"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="birthPlace" className="text-xs font-semibold text-muted-foreground">
+                  Lieu de naissance
+                </Label>
+                <Input
+                  id="birthPlace"
+                  value={birthPlace}
+                  onChange={(e) => setBirthPlace(e.target.value)}
+                  placeholder="Ex : Dakar"
+                  className="h-11 rounded-xl bg-background"
+                />
+              </div>
+            </div>
+
+            {persons.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-muted-foreground">Père (si dans l&apos;arbre)</Label>
+                  <Select value={fatherPersonId} onValueChange={setFatherPersonId}>
+                    <SelectTrigger className="h-11 rounded-xl bg-background">
+                      <SelectValue placeholder="Non renseigné" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Non renseigné</SelectItem>
+                      {malePersons.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.firstName} {p.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-muted-foreground">Mère (si dans l&apos;arbre)</Label>
+                  <Select value={motherPersonId} onValueChange={setMotherPersonId}>
+                    <SelectTrigger className="h-11 rounded-xl bg-background">
+                      <SelectValue placeholder="Non renseignée" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Non renseignée</SelectItem>
+                      {femalePersons.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.firstName} {p.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-muted-foreground">Conjoint(e)</Label>
+                  <Select value={spousePersonId} onValueChange={setSpousePersonId}>
+                    <SelectTrigger className="h-11 rounded-xl bg-background">
+                      <SelectValue placeholder="Aucun(e)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="NONE">Aucun(e) / Plus tard</SelectItem>
+                      {persons.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.firstName} {p.lastName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Commitment Summary */}
       <div className="rounded-2xl bg-primary/6 border border-primary/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

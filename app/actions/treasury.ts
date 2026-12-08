@@ -22,6 +22,12 @@ const registerSchema = z.object({
   profession: z.string().trim().optional().default(""),
   activityStatus: z.enum(["ACTIVE", "INACTIVE"]),
   personId: z.string().optional().nullable(),
+  gender: z.enum(["MALE", "FEMALE"]).optional().default("MALE"),
+  birthDate: z.string().optional().default(""),
+  birthPlace: z.string().trim().optional().default(""),
+  fatherPersonId: z.string().optional().nullable(),
+  motherPersonId: z.string().optional().nullable(),
+  spousePersonId: z.string().optional().nullable(),
 })
 
 const contributionSchema = z.object({
@@ -134,6 +140,12 @@ export async function registerFamilyMemberAction(rawInput: z.infer<typeof regist
         },
       }))
 
+    let parsedBirthDate: Date | null = null
+    if (data.birthDate) {
+      const d = new Date(data.birthDate)
+      if (!Number.isNaN(d.getTime())) parsedBirthDate = d
+    }
+
     await prisma.familyMember.create({
       data: {
         userId: user.id,
@@ -146,6 +158,14 @@ export async function registerFamilyMemberAction(rawInput: z.infer<typeof regist
         city: data.city || null,
         profession: data.profession || null,
         personId: data.personId || null,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        gender: data.gender,
+        birthDate: parsedBirthDate,
+        birthPlace: data.birthPlace || data.city || null,
+        fatherPersonId: data.fatherPersonId || null,
+        motherPersonId: data.motherPersonId || null,
+        spousePersonId: data.spousePersonId || null,
       },
     })
 
@@ -182,7 +202,10 @@ export async function reviewMemberRegistrationAction(rawInput: z.infer<typeof re
     }
     const input = parsed.data
 
-    const member = await prisma.familyMember.findUnique({ where: { id: input.memberId } })
+    const member = await prisma.familyMember.findUnique({
+      where: { id: input.memberId },
+      include: { user: true },
+    })
     if (!member) {
       return { success: false, error: "Membre introuvable." }
     }
@@ -199,22 +222,65 @@ export async function reviewMemberRegistrationAction(rawInput: z.infer<typeof re
     const nextRole =
       session.user.role === "ADMIN" && input.role ? input.role : "MEMBER"
 
-    await prisma.familyMember.update({
-      where: { id: input.memberId },
-      data: {
-        status: "ACTIVE",
-        role: nextRole,
-        activityStatus: nextActivity,
-        monthlyFee,
-        validatedAt: new Date(),
-        validatedById: session.user.id,
-      },
+    await prisma.$transaction(async (tx) => {
+      let resolvedPersonId = member.personId
+
+      if (!resolvedPersonId) {
+        const nameParts = (member.user.name || "").trim().split(/\s+/)
+        const firstName = member.firstName || nameParts[0] || "Membre"
+        const lastName =
+          member.lastName ||
+          (nameParts.length > 1 ? nameParts.slice(1).join(" ") : "Agora Jindo")
+
+        const createdPerson = await tx.person.create({
+          data: {
+            firstName,
+            lastName,
+            gender: member.gender || "MALE",
+            birthDate: member.birthDate,
+            birthPlace: member.birthPlace || member.city,
+            occupation: member.profession,
+            fatherId: member.fatherPersonId || null,
+            motherId: member.motherPersonId || null,
+            spouseId: member.spousePersonId || null,
+            createdById: session.user.id,
+          },
+        })
+
+        if (member.spousePersonId) {
+          await tx.person.updateMany({
+            where: { id: member.spousePersonId, spouseId: null },
+            data: { spouseId: createdPerson.id },
+          })
+        }
+
+        resolvedPersonId = createdPerson.id
+      }
+
+      await tx.familyMember.update({
+        where: { id: input.memberId },
+        data: {
+          status: "ACTIVE",
+          role: nextRole,
+          activityStatus: nextActivity,
+          monthlyFee,
+          personId: resolvedPersonId,
+          validatedAt: new Date(),
+          validatedById: session.user.id,
+        },
+      })
     })
 
     revalidatePath("/caisse")
     revalidatePath("/")
+    revalidatePath("/tree")
+    revalidatePath("/members")
+    revalidatePath("/search")
 
-    return { success: true, message: "Membre validé et activé avec succès !" }
+    return {
+      success: true,
+      message: "Membre validé, activé et ajouté à l'arbre généalogique !",
+    }
   } catch (error) {
     console.error("reviewMemberRegistrationAction error:", error)
     return { success: false, error: "Erreur lors de la validation du membre." }

@@ -16,7 +16,7 @@ export default async function InscriptionPage() {
       take: 4,
     }),
     prisma.person.findMany({
-      select: { id: true, firstName: true, lastName: true },
+      select: { id: true, firstName: true, lastName: true, gender: true },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
     }),
   ])

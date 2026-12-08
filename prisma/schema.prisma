@@ -177,6 +177,14 @@ model FamilyMember {
   city           String?
   profession     String?
   personId       String?
+  firstName      String?
+  lastName       String?
+  gender         String?   // MALE | FEMALE
+  birthDate      DateTime?
+  birthPlace     String?
+  fatherPersonId String?
+  motherPersonId String?
+  spousePersonId String?
   joinedAt       DateTime  @default(now())
   validatedAt    DateTime?
   validatedById  String?
