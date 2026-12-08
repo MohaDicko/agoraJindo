@@ -1,0 +1,131 @@
+import { prisma } from "@/lib/prisma"
+
+const DEFAULT_EVENT_RULES = [
+  {
+    code: "MARIAGE",
+    label: "Mariage",
+    amount: 50000,
+    description: "Soutien financier de la famille lors du mariage d'un membre.",
+    icon: "Heart",
+  },
+  {
+    code: "BAPTEME",
+    label: "Baptême",
+    amount: 25000,
+    description: "Participation familiale à l'occasion d'un baptême.",
+    icon: "Baby",
+  },
+  {
+    code: "DECES",
+    label: "Décès / Soutien deuil",
+    amount: 75000,
+    description: "Assistance solidaire en cas de décès d'un membre ou d'un proche parent.",
+    icon: "Flower2",
+  },
+  {
+    code: "HOSPITALISATION",
+    label: "Maladie / Hospitalisation",
+    amount: 30000,
+    description: "Aide médicale d'urgence en cas d'hospitalisation d'un membre.",
+    icon: "Stethoscope",
+  },
+  {
+    code: "NAISSANCE",
+    label: "Naissance",
+    amount: 20000,
+    description: "Cadeau de bienvenue pour un nouveau-né dans la famille.",
+    icon: "Sparkles",
+  },
+  {
+    code: "AUTRE",
+    label: "Autre événement",
+    amount: 15000,
+    description: "Soutien exceptionnel validé par le bureau familial.",
+    icon: "Gift",
+  },
+]
+
+let initialized = false
+
+/**
+ * Ensures initial treasury settings, event rules, family group, and admin account
+ * exist on a freshly provisioned production database (e.g. Vercel + Neon/Supabase).
+ */
+export async function ensureTreasuryDefaults() {
+  if (initialized) return
+
+  try {
+    const existing = await prisma.treasurySetting.findUnique({
+      where: { id: "default" },
+    })
+
+    if (existing) {
+      initialized = true
+      return
+    }
+
+    await prisma.treasurySetting.upsert({
+      where: { id: "default" },
+      update: {},
+      create: {
+        id: "default",
+        groupName: "Agora Jindo",
+        startYear: 2026,
+        startMonth: 12,
+        activeFee: 2000,
+        inactiveFee: 1000,
+        currency: "F CFA",
+      },
+    })
+
+    for (const rule of DEFAULT_EVENT_RULES) {
+      await prisma.eventBenefitRule.upsert({
+        where: { code: rule.code },
+        update: {},
+        create: rule,
+      })
+    }
+
+    let family = await prisma.family.findFirst()
+    if (!family) {
+      family = await prisma.family.create({
+        data: {
+          name: "Agora Jindo",
+          description: "Groupe familial — Généalogie & Caisse Solidaire",
+          inviteCode: "DEMO123",
+        },
+      })
+    }
+
+    const adminUser = await prisma.user.upsert({
+      where: { email: "admin@agorajindo.com" },
+      update: {},
+      create: {
+        name: "Amadou Touré (Admin)",
+        email: "admin@agorajindo.com",
+      },
+    })
+
+    await prisma.familyMember.upsert({
+      where: {
+        userId_familyId: { userId: adminUser.id, familyId: family.id },
+      },
+      update: {},
+      create: {
+        userId: adminUser.id,
+        familyId: family.id,
+        role: "ADMIN",
+        status: "ACTIVE",
+        activityStatus: "ACTIVE",
+        monthlyFee: 2000,
+        city: "Dakar",
+        profession: "Administrateur & Trésorier",
+        validatedAt: new Date(),
+      },
+    })
+
+    initialized = true
+  } catch (error) {
+    console.error("ensureTreasuryDefaults error:", error)
+  }
+}

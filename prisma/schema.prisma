@@ -5,12 +5,12 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
-  // Pour la production PostgreSQL / Supabase, décommentez ci-dessous :
-  // provider  = "postgresql"
-  // url       = env("DATABASE_URL")
-  // directUrl = env("DIRECT_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+  // Pour le développement local SQLite, décommentez ci-dessous :
+  // provider = "sqlite"
+  // url      = env("DATABASE_URL")
 }
 
 // NextAuth Models

@@ -1,6 +1,7 @@
 import { PrismaAdapter } from "@auth/prisma-adapter"
 import { NextAuthOptions } from "next-auth"
 import { prisma } from "@/lib/prisma"
+import { ensureTreasuryDefaults } from "@/lib/ensure-treasury-defaults"
 import CredentialsProvider from "next-auth/providers/credentials"
 
 export const authOptions: NextAuthOptions = {
@@ -22,6 +23,8 @@ export const authOptions: NextAuthOptions = {
                 if (!credentials?.code || !credentials?.email) {
                     return null
                 }
+
+                await ensureTreasuryDefaults()
 
                 // 1. Vérifier si le code correspond à une famille existante
                 const family = await prisma.family.findUnique({

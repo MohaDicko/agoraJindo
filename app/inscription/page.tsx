@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { ensureTreasuryDefaults } from "@/lib/ensure-treasury-defaults"
 import { RegistrationForm } from "@/components/treasury/registration-form"
 import { Header } from "@/components/header"
 import { formatFCFA, ACTIVE_MONTHLY_FEE, INACTIVE_MONTHLY_FEE } from "@/lib/treasury-utils"
@@ -8,6 +9,8 @@ import Link from "next/link"
 export const dynamic = "force-dynamic"
 
 export default async function InscriptionPage() {
+  await ensureTreasuryDefaults()
+
   const [settings, rules, persons] = await Promise.all([
     prisma.treasurySetting.findUnique({ where: { id: "default" } }),
     prisma.eventBenefitRule.findMany({

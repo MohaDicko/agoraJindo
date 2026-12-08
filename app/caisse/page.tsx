@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { ensureTreasuryDefaults } from "@/lib/ensure-treasury-defaults"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth-options"
 import { Header } from "@/components/header"
@@ -19,6 +20,8 @@ import {
 export const dynamic = "force-dynamic"
 
 export default async function CaissePage() {
+  await ensureTreasuryDefaults()
+
   const [session, settings, rawMembers, rawContributions, rawEvents, rawRules] = await Promise.all([
     getServerSession(authOptions),
     prisma.treasurySetting.findUnique({ where: { id: "default" } }),
