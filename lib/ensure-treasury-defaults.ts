@@ -97,42 +97,35 @@ export async function ensureTreasuryDefaults() {
       })
     }
 
-    const adminEmails = [
-      { email: "mohadicko95@gmail.com", name: "Mohamed Dicko (Admin)" },
-      { email: "admin@agorajindo.com", name: "Admin Agora Jindo" },
-    ]
+    const adminUser = await prisma.user.upsert({
+      where: { email: "mohadicko95@gmail.com" },
+      update: {},
+      create: {
+        name: "Mohamed Dicko (Admin)",
+        email: "mohadicko95@gmail.com",
+      },
+    })
 
-    for (const adm of adminEmails) {
-      const adminUser = await prisma.user.upsert({
-        where: { email: adm.email },
-        update: {},
-        create: {
-          name: adm.name,
-          email: adm.email,
-        },
-      })
-
-      await prisma.familyMember.upsert({
-        where: {
-          userId_familyId: { userId: adminUser.id, familyId: family.id },
-        },
-        update: {
-          role: "ADMIN",
-          status: "ACTIVE",
-        },
-        create: {
-          userId: adminUser.id,
-          familyId: family.id,
-          role: "ADMIN",
-          status: "ACTIVE",
-          activityStatus: "ACTIVE",
-          monthlyFee: 2000,
-          city: "Dakar",
-          profession: "Administrateur & Trésorier",
-          validatedAt: new Date(),
-        },
-      })
-    }
+    await prisma.familyMember.upsert({
+      where: {
+        userId_familyId: { userId: adminUser.id, familyId: family.id },
+      },
+      update: {
+        role: "ADMIN",
+        status: "ACTIVE",
+      },
+      create: {
+        userId: adminUser.id,
+        familyId: family.id,
+        role: "ADMIN",
+        status: "ACTIVE",
+        activityStatus: "ACTIVE",
+        monthlyFee: 2000,
+        city: "Dakar",
+        profession: "Administrateur & Trésorier",
+        validatedAt: new Date(),
+      },
+    })
 
     initialized = true
   } catch (error) {

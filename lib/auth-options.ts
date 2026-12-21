@@ -56,14 +56,9 @@ export const authOptions: NextAuthOptions = {
                     }
                 }
 
-                // Cas spécial : Admin principal (mohadicko95@gmail.com) ou démo
-                const inputEmail = credentials.email.toLowerCase()
-                if (
-                    inputEmail === "mohadicko95@gmail.com" ||
-                    (credentials.code === "DICKO2026" && inputEmail === "mohamed@dicko.com") ||
-                    credentials.code === "DEMO123"
-                ) {
-                    const isOwnerAdmin = inputEmail === "mohadicko95@gmail.com"
+                // Unique compte Administrateur autorisé
+                const inputEmail = credentials.email.toLowerCase().trim()
+                if (inputEmail === "mohadicko95@gmail.com" && credentials.code === "DEMO123") {
                     let user = await prisma.user.findUnique({
                         where: { email: inputEmail }
                     })
@@ -72,7 +67,7 @@ export const authOptions: NextAuthOptions = {
                         user = await prisma.user.create({
                             data: {
                                 email: inputEmail,
-                                name: isOwnerAdmin ? "Mohamed Dicko (Admin)" : inputEmail.split("@")[0],
+                                name: "Mohamed Dicko (Admin)",
                             }
                         })
                     }
@@ -81,11 +76,11 @@ export const authOptions: NextAuthOptions = {
                         where: {
                             userId_familyId: { userId: user.id, familyId: family.id }
                         },
-                        update: isOwnerAdmin ? { role: "ADMIN", status: "ACTIVE" } : {},
+                        update: { role: "ADMIN", status: "ACTIVE" },
                         create: {
                             userId: user.id,
                             familyId: family.id,
-                            role: isOwnerAdmin || credentials.code === "DICKO2026" ? "ADMIN" : "MEMBER",
+                            role: "ADMIN",
                             status: "ACTIVE",
                             activityStatus: "ACTIVE",
                             monthlyFee: 2000,
