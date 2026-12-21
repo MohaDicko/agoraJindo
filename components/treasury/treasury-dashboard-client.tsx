@@ -1030,12 +1030,31 @@ export function TreasuryDashboardClient({
                             return (
                               <td key={m} className="py-4 px-2 text-center">
                                 {paid ? (
-                                  <span
-                                    title={`Payé : ${formatFCFA(paid.amount)} (${getPaymentMethodMeta(paid.paymentMethod).label})`}
-                                    className="inline-flex items-center justify-center h-8 w-8 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedReceipt({
+                                        id: paid.id,
+                                        kind: "IN",
+                                        date: paid.paidAt,
+                                        title: `Cotisation ${getMonthLabel(paid.year, paid.month)}`,
+                                        actor: paid.memberName,
+                                        badge: getActivityStatusLabel(paid.memberActivityStatus),
+                                        amount: paid.amount,
+                                        paymentMethod: paid.paymentMethod,
+                                        reference: paid.reference,
+                                        note: paid.note,
+                                        validator: paid.recordedByName,
+                                      })
+                                      setReceiptOpen(true)
+                                    }}
+                                    title={`Voir le reçu : ${formatFCFA(paid.amount)} (${getPaymentMethodMeta(paid.paymentMethod).label})`}
+                                    aria-label={`Télécharger le reçu de ${member.name} pour ${getMonthLabel(paid.year, paid.month)}`}
+                                    className="inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-full bg-emerald-500/15 hover:bg-primary hover:text-primary-foreground text-emerald-700 dark:text-emerald-400 text-[11px] font-bold transition-colors cursor-pointer"
                                   >
-                                    <CheckCircle2 className="h-4 w-4" />
-                                  </span>
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    <span>Reçu</span>
+                                  </button>
                                 ) : canManage ? (
                                   <button
                                     type="button"
