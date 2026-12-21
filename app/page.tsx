@@ -21,6 +21,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
+import { ensureTreasuryDefaults } from "@/lib/ensure-treasury-defaults"
 import { formatFCFA } from "@/lib/treasury-utils"
 import { Person } from "@/lib/types"
 import { cn, serialize } from "@/lib/utils"
@@ -28,6 +29,8 @@ import { DashboardCharts } from "@/components/dashboard-charts"
 import { FamilyMapWrapper } from "@/components/family-map-wrapper"
 
 export default async function DashboardPage() {
+  await ensureTreasuryDefaults()
+
   const [
     totalMembers,
     rootPersonData,
