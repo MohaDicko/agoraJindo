@@ -7,6 +7,8 @@ import { Users } from "lucide-react"
 
 import { serialize } from "@/lib/utils"
 
+export const dynamic = "force-dynamic"
+
 export default async function NewPersonPage() {
     const allPersons = await prisma.person.findMany({
         orderBy: { lastName: "asc" },
