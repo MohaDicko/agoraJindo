@@ -726,21 +726,21 @@ export function TreasuryDashboardClient({
       {/* ================================================== */}
       <Tabs defaultValue="journal" className="space-y-6">
         <TabsList className="h-auto p-1.5 rounded-2xl bg-muted/60 border border-border/60 flex flex-wrap gap-1 w-full lg:w-fit">
-          <TabsTrigger value="journal" className="rounded-xl px-5 py-2.5 font-bold gap-2">
+          <TabsTrigger value="journal" className="rounded-xl px-5 py-3 text-sm font-bold gap-2">
             <Wallet className="h-4 w-4" />
-            Journal & Graphiques
+            État de l&apos;argent
           </TabsTrigger>
-          <TabsTrigger value="suivi" className="rounded-xl px-5 py-2.5 font-bold gap-2">
+          <TabsTrigger value="suivi" className="rounded-xl px-5 py-3 text-sm font-bold gap-2">
             <FileSpreadsheet className="h-4 w-4" />
-            Suivi Mensuel
+            Qui a payé ?
           </TabsTrigger>
-          <TabsTrigger value="evenements" className="rounded-xl px-5 py-2.5 font-bold gap-2">
+          <TabsTrigger value="evenements" className="rounded-xl px-5 py-3 text-sm font-bold gap-2">
             <HeartHandshake className="h-4 w-4" />
-            Événements & Barème
+            Aides &amp; Événements
           </TabsTrigger>
-          <TabsTrigger value="membres" className="rounded-xl px-5 py-2.5 font-bold gap-2">
+          <TabsTrigger value="membres" className="rounded-xl px-5 py-3 text-sm font-bold gap-2">
             <Users className="h-4 w-4" />
-            Membres & Validations
+            Membres
             {pendingMembers.length > 0 && (
               <Badge className="ml-1 bg-amber-500 text-white hover:bg-amber-600 rounded-full px-2 py-0 text-[10px]">
                 {pendingMembers.length}

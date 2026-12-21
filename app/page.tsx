@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   UserPlus,
   Award,
+  ArrowUpRight,
+  ArrowDownRight,
 } from "lucide-react"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
@@ -36,6 +38,8 @@ export default async function DashboardPage() {
     eventAgg,
     activeCotisants,
     pendingCotisants,
+    recentContribs,
+    recentEvents,
   ] = await Promise.all([
     prisma.person.count(),
     prisma.person.findFirst({
@@ -64,7 +68,37 @@ export default async function DashboardPage() {
     prisma.familyEvent.aggregate({ _sum: { amount: true }, _count: true }),
     prisma.familyMember.count({ where: { status: "ACTIVE" } }),
     prisma.familyMember.count({ where: { status: "PENDING" } }),
+    prisma.contribution.findMany({
+      take: 4,
+      orderBy: { paidAt: "desc" },
+      include: { member: { include: { user: true } } },
+    }),
+    prisma.familyEvent.findMany({
+      take: 3,
+      orderBy: { eventDate: "desc" },
+    }),
   ])
+
+  const recentMovements = [
+    ...recentContribs.map((c) => ({
+      id: `c-${c.id}`,
+      kind: "IN" as const,
+      label: c.member.user.name || "Membre",
+      detail: `Cotisation ${String(c.month).padStart(2, "0")}/${c.year}`,
+      amount: c.amount,
+      date: c.paidAt,
+    })),
+    ...recentEvents.map((e) => ({
+      id: `e-${e.id}`,
+      kind: "OUT" as const,
+      label: e.title,
+      detail: `Pour ${e.beneficiaryName}`,
+      amount: e.amount,
+      date: e.eventDate,
+    })),
+  ]
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 5)
 
   const totalCollected = contribAgg._sum.amount ?? 0
   const totalSpent = eventAgg._sum.amount ?? 0
@@ -153,23 +187,23 @@ export default async function DashboardPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
               <Link href="/caisse">
-                <Button className="h-11 px-5 rounded-lg font-semibold gap-2">
+                <Button className="w-full h-12 px-4 rounded-xl font-bold gap-2 text-sm">
                   <Wallet className="h-4 w-4" />
-                  Ouvrir la caisse
+                  Voir la caisse
                 </Button>
               </Link>
               <Link href="/tree">
-                <Button variant="outline" className="h-11 px-5 rounded-lg font-semibold gap-2">
+                <Button variant="outline" className="w-full h-12 px-4 rounded-xl font-bold gap-2 text-sm">
                   <TreePine className="h-4 w-4 text-primary" />
-                  Arbre généalogique
+                  Arbre familial
                 </Button>
               </Link>
               <Link href="/inscription">
-                <Button variant="outline" className="h-11 px-5 rounded-lg font-semibold gap-2">
-                  <UserPlus className="h-4 w-4" />
-                  Inscription membre
+                <Button variant="outline" className="w-full h-12 px-4 rounded-xl font-bold gap-2 text-sm">
+                  <UserPlus className="h-4 w-4 text-amber-600" />
+                  M&apos;inscrire
                 </Button>
               </Link>
             </div>
@@ -222,6 +256,76 @@ export default async function DashboardPage() {
             </Link>
           </div>
         </section>
+
+        {/* Zero-Click Recent Money Movements */}
+        <Card className="rounded-2xl border border-border bg-card shadow-xs">
+          <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-4">
+            <div>
+              <CardTitle className="font-serif text-xl font-semibold">
+                Derniers mouvements de la caisse
+              </CardTitle>
+              <CardDescription>
+                Aperçu direct des dernières cotisations reçues et aides versées
+              </CardDescription>
+            </div>
+            <Link href="/caisse">
+              <Button variant="outline" size="sm" className="rounded-lg font-semibold gap-1.5">
+                Tout voir
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent className="p-0 divide-y divide-border/60">
+            {recentMovements.length === 0 ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">
+                Aucun mouvement enregistré pour le moment.
+              </div>
+            ) : (
+              recentMovements.map((m) => (
+                <div
+                  key={m.id}
+                  className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div
+                      className={cn(
+                        "h-9 w-9 rounded-xl flex items-center justify-center shrink-0",
+                        m.kind === "IN"
+                          ? "bg-blue-600/12 text-blue-700"
+                          : "bg-amber-500/15 text-amber-700"
+                      )}
+                    >
+                      {m.kind === "IN" ? (
+                        <ArrowUpRight className="h-4 w-4" />
+                      ) : (
+                        <ArrowDownRight className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">{m.label}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {m.detail} •{" "}
+                        {new Date(m.date).toLocaleDateString("fr-FR", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                  <p
+                    className={cn(
+                      "text-sm sm:text-base font-bold tabular-nums whitespace-nowrap",
+                      m.kind === "IN" ? "text-blue-700" : "text-amber-700"
+                    )}
+                  >
+                    {m.kind === "IN" ? "+" : "−"} {formatFCFA(m.amount)}
+                  </p>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
 
         {/* Key Stats with Colored Icon Badges */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
