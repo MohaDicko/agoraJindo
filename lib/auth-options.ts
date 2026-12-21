@@ -26,39 +26,22 @@ export const authOptions: NextAuthOptions = {
 
                 await ensureTreasuryDefaults()
 
-                // 1. Vérifier si le code correspond à une famille existante
-                const family = await prisma.family.findUnique({
-                    where: { inviteCode: credentials.code },
-                    include: { members: { include: { user: true } } }
-                })
-
-                if (!family) {
-                    return null
-                }
-
-                // 2. Vérifier si l'utilisateur avec cet email est membre de cette famille
-                const membership = family.members.find(
-                    (m) => m.user.email?.toLowerCase() === credentials.email.toLowerCase()
-                )
-
-                if (membership && membership.user) {
-                    if (membership.status === "PENDING") {
-                        throw new Error("PENDING_APPROVAL")
-                    }
-                    if (membership.status === "SUSPENDED") {
-                        throw new Error("SUSPENDED")
-                    }
-                    return {
-                        id: membership.user.id,
-                        email: membership.user.email,
-                        name: membership.user.name,
-                        image: membership.user.image
-                    }
-                }
-
-                // Unique compte Administrateur autorisé
                 const inputEmail = credentials.email.toLowerCase().trim()
-                if (inputEmail === "mohadicko95@gmail.com" && credentials.code === "DEMO123") {
+                const inputCode = credentials.code.trim()
+
+                // Unique compte Administrateur autorisé (indépendant du code famille en base)
+                if (inputEmail === "mohadicko95@gmail.com" && inputCode === "DEMO123") {
+                    let family = await prisma.family.findFirst()
+                    if (!family) {
+                        family = await prisma.family.create({
+                            data: {
+                                name: "Agora Jindo",
+                                description: "Groupe familial — Généalogie & Caisse Solidaire",
+                                inviteCode: "DEMO123",
+                            }
+                        })
+                    }
+
                     let user = await prisma.user.findUnique({
                         where: { email: inputEmail }
                     })
