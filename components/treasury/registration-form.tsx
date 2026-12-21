@@ -390,11 +390,16 @@ export function RegistrationForm({
                 </Label>
                 <Input
                   id="birthDate"
-                  type="date"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="JJ/MM/AAAA (ex: 15/06/1995)"
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
                   className="h-11 rounded-xl bg-background"
                 />
+                <p className="text-[11px] text-muted-foreground">
+                  Saisissez au format JJ/MM/AAAA ou juste l&apos;année (ex: 1995)
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="birthPlace" className="text-xs font-semibold text-muted-foreground">

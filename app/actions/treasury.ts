@@ -144,8 +144,25 @@ export async function registerFamilyMemberAction(rawInput: z.infer<typeof regist
 
     let parsedBirthDate: Date | null = null
     if (data.birthDate) {
-      const d = new Date(data.birthDate)
-      if (!Number.isNaN(d.getTime())) parsedBirthDate = d
+      const raw = data.birthDate.trim()
+      const dmyMatch = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/)
+      const yearMatch = raw.match(/^(\d{4})$/)
+      if (dmyMatch) {
+        const day = Number(dmyMatch[1])
+        const month = Number(dmyMatch[2])
+        const year = Number(dmyMatch[3])
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31 && year >= 1900 && year <= 2100) {
+          parsedBirthDate = new Date(Date.UTC(year, month - 1, day))
+        }
+      } else if (yearMatch) {
+        const year = Number(yearMatch[1])
+        if (year >= 1900 && year <= 2100) {
+          parsedBirthDate = new Date(Date.UTC(year, 0, 1))
+        }
+      } else {
+        const d = new Date(raw)
+        if (!Number.isNaN(d.getTime())) parsedBirthDate = d
+      }
     }
 
     await prisma.familyMember.create({
