@@ -55,7 +55,9 @@ export function RegistrationForm({
   const [birthDate, setBirthDate] = useState("")
   const [birthPlace, setBirthPlace] = useState("")
   const [fatherPersonId, setFatherPersonId] = useState<string>("NONE")
+  const [fatherFullName, setFatherFullName] = useState("")
   const [motherPersonId, setMotherPersonId] = useState<string>("NONE")
+  const [motherFullName, setMotherFullName] = useState("")
   const [spousePersonId, setSpousePersonId] = useState<string>("NONE")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -81,8 +83,12 @@ export function RegistrationForm({
         gender,
         birthDate,
         birthPlace,
-        fatherPersonId: fatherPersonId === "NONE" ? null : fatherPersonId,
-        motherPersonId: motherPersonId === "NONE" ? null : motherPersonId,
+        fatherPersonId:
+          fatherPersonId === "NONE" || fatherPersonId === "MANUAL" ? null : fatherPersonId,
+        fatherFullName: fatherPersonId === "MANUAL" ? fatherFullName : "",
+        motherPersonId:
+          motherPersonId === "NONE" || motherPersonId === "MANUAL" ? null : motherPersonId,
+        motherFullName: motherPersonId === "MANUAL" ? motherFullName : "",
         spousePersonId: spousePersonId === "NONE" ? null : spousePersonId,
       })
 
@@ -404,58 +410,80 @@ export function RegistrationForm({
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-muted-foreground">Père</Label>
+                <Select value={fatherPersonId} onValueChange={setFatherPersonId}>
+                  <SelectTrigger className="h-11 rounded-xl bg-background">
+                    <SelectValue placeholder="Choisir ou saisir" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NONE">Non renseigné</SelectItem>
+                    <SelectItem value="MANUAL">
+                      + Pas dans l&apos;arbre (Saisir le nom)
+                    </SelectItem>
+                    {malePersons.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.firstName} {p.lastName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {fatherPersonId === "MANUAL" && (
+                  <Input
+                    value={fatherFullName}
+                    onChange={(e) => setFatherFullName(e.target.value)}
+                    placeholder="Prénom et Nom du père (ex: Mamadou Touré)"
+                    className="h-11 rounded-xl bg-background mt-2"
+                  />
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-muted-foreground">Mère</Label>
+                <Select value={motherPersonId} onValueChange={setMotherPersonId}>
+                  <SelectTrigger className="h-11 rounded-xl bg-background">
+                    <SelectValue placeholder="Choisir ou saisir" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NONE">Non renseignée</SelectItem>
+                    <SelectItem value="MANUAL">
+                      + Pas dans l&apos;arbre (Saisir le nom)
+                    </SelectItem>
+                    {femalePersons.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.firstName} {p.lastName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {motherPersonId === "MANUAL" && (
+                  <Input
+                    value={motherFullName}
+                    onChange={(e) => setMotherFullName(e.target.value)}
+                    placeholder="Prénom et Nom de la mère (ex: Mariam Diallo)"
+                    className="h-11 rounded-xl bg-background mt-2"
+                  />
+                )}
+              </div>
+            </div>
+
             {persons.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground">Père (si dans l&apos;arbre)</Label>
-                  <Select value={fatherPersonId} onValueChange={setFatherPersonId}>
-                    <SelectTrigger className="h-11 rounded-xl bg-background">
-                      <SelectValue placeholder="Non renseigné" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="NONE">Non renseigné</SelectItem>
-                      {malePersons.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.firstName} {p.lastName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground">Mère (si dans l&apos;arbre)</Label>
-                  <Select value={motherPersonId} onValueChange={setMotherPersonId}>
-                    <SelectTrigger className="h-11 rounded-xl bg-background">
-                      <SelectValue placeholder="Non renseignée" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="NONE">Non renseignée</SelectItem>
-                      {femalePersons.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.firstName} {p.lastName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-muted-foreground">Conjoint(e)</Label>
-                  <Select value={spousePersonId} onValueChange={setSpousePersonId}>
-                    <SelectTrigger className="h-11 rounded-xl bg-background">
-                      <SelectValue placeholder="Aucun(e)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="NONE">Aucun(e) / Plus tard</SelectItem>
-                      {persons.map((p) => (
-                        <SelectItem key={p.id} value={p.id}>
-                          {p.firstName} {p.lastName}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-muted-foreground">Conjoint(e) (optionnel)</Label>
+                <Select value={spousePersonId} onValueChange={setSpousePersonId}>
+                  <SelectTrigger className="h-11 rounded-xl bg-background">
+                    <SelectValue placeholder="Aucun(e)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="NONE">Aucun(e) / Plus tard</SelectItem>
+                    {persons.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.firstName} {p.lastName}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             )}
           </div>

@@ -26,7 +26,9 @@ const registerSchema = z.object({
   birthDate: z.string().optional().default(""),
   birthPlace: z.string().trim().optional().default(""),
   fatherPersonId: z.string().optional().nullable(),
+  fatherFullName: z.string().trim().optional().default(""),
   motherPersonId: z.string().optional().nullable(),
+  motherFullName: z.string().trim().optional().default(""),
   spousePersonId: z.string().optional().nullable(),
 })
 
@@ -164,7 +166,9 @@ export async function registerFamilyMemberAction(rawInput: z.infer<typeof regist
         birthDate: parsedBirthDate,
         birthPlace: data.birthPlace || data.city || null,
         fatherPersonId: data.fatherPersonId || null,
+        fatherFullName: data.fatherFullName || null,
         motherPersonId: data.motherPersonId || null,
+        motherFullName: data.motherFullName || null,
         spousePersonId: data.spousePersonId || null,
       },
     })
@@ -232,6 +236,45 @@ export async function reviewMemberRegistrationAction(rawInput: z.infer<typeof re
           member.lastName ||
           (nameParts.length > 1 ? nameParts.slice(1).join(" ") : "Agora Jindo")
 
+        let resolvedFatherId = member.fatherPersonId || null
+        if (!resolvedFatherId && member.fatherFullName) {
+          const fParts = member.fatherFullName.trim().split(/\s+/)
+          const fFirst = fParts[0] || member.fatherFullName
+          const fLast = fParts.length > 1 ? fParts.slice(1).join(" ") : lastName
+          const createdFather = await tx.person.create({
+            data: {
+              firstName: fFirst,
+              lastName: fLast,
+              gender: "MALE",
+              createdById: session.user.id,
+            },
+          })
+          resolvedFatherId = createdFather.id
+        }
+
+        let resolvedMotherId = member.motherPersonId || null
+        if (!resolvedMotherId && member.motherFullName) {
+          const mParts = member.motherFullName.trim().split(/\s+/)
+          const mFirst = mParts[0] || member.motherFullName
+          const mLast = mParts.length > 1 ? mParts.slice(1).join(" ") : lastName
+          const createdMother = await tx.person.create({
+            data: {
+              firstName: mFirst,
+              lastName: mLast,
+              gender: "FEMALE",
+              spouseId: resolvedFatherId,
+              createdById: session.user.id,
+            },
+          })
+          resolvedMotherId = createdMother.id
+          if (resolvedFatherId) {
+            await tx.person.updateMany({
+              where: { id: resolvedFatherId, spouseId: null },
+              data: { spouseId: resolvedMotherId },
+            })
+          }
+        }
+
         const createdPerson = await tx.person.create({
           data: {
             firstName,
@@ -240,8 +283,8 @@ export async function reviewMemberRegistrationAction(rawInput: z.infer<typeof re
             birthDate: member.birthDate,
             birthPlace: member.birthPlace || member.city,
             occupation: member.profession,
-            fatherId: member.fatherPersonId || null,
-            motherId: member.motherPersonId || null,
+            fatherId: resolvedFatherId,
+            motherId: resolvedMotherId,
             spouseId: member.spousePersonId || null,
             createdById: session.user.id,
           },

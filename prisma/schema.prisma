@@ -183,7 +183,9 @@ model FamilyMember {
   birthDate      DateTime?
   birthPlace     String?
   fatherPersonId String?
+  fatherFullName String?
   motherPersonId String?
+  motherFullName String?
   spousePersonId String?
   joinedAt       DateTime  @default(now())
   validatedAt    DateTime?
