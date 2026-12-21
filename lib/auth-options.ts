@@ -56,32 +56,42 @@ export const authOptions: NextAuthOptions = {
                     }
                 }
 
-                // Cas spécial démo : création rapide pour tests avec DEMO123
-                if ((credentials.code === "DICKO2026" && credentials.email.toLowerCase() === "mohamed@dicko.com") || credentials.code === "DEMO123") {
+                // Cas spécial : Admin principal (mohadicko95@gmail.com) ou démo
+                const inputEmail = credentials.email.toLowerCase()
+                if (
+                    inputEmail === "mohadicko95@gmail.com" ||
+                    (credentials.code === "DICKO2026" && inputEmail === "mohamed@dicko.com") ||
+                    credentials.code === "DEMO123"
+                ) {
+                    const isOwnerAdmin = inputEmail === "mohadicko95@gmail.com"
                     let user = await prisma.user.findUnique({
-                        where: { email: credentials.email.toLowerCase() }
+                        where: { email: inputEmail }
                     })
 
                     if (!user) {
                         user = await prisma.user.create({
                             data: {
-                                email: credentials.email.toLowerCase(),
-                                name: credentials.email.split("@")[0],
-                            }
-                        })
-
-                        await prisma.familyMember.create({
-                            data: {
-                                userId: user.id,
-                                familyId: family.id,
-                                role: credentials.code === "DICKO2026" ? "ADMIN" : "MEMBER",
-                                status: "ACTIVE",
-                                activityStatus: "ACTIVE",
-                                monthlyFee: 2000,
-                                validatedAt: new Date(),
+                                email: inputEmail,
+                                name: isOwnerAdmin ? "Mohamed Dicko (Admin)" : inputEmail.split("@")[0],
                             }
                         })
                     }
+
+                    await prisma.familyMember.upsert({
+                        where: {
+                            userId_familyId: { userId: user.id, familyId: family.id }
+                        },
+                        update: isOwnerAdmin ? { role: "ADMIN", status: "ACTIVE" } : {},
+                        create: {
+                            userId: user.id,
+                            familyId: family.id,
+                            role: isOwnerAdmin || credentials.code === "DICKO2026" ? "ADMIN" : "MEMBER",
+                            status: "ACTIVE",
+                            activityStatus: "ACTIVE",
+                            monthlyFee: 2000,
+                            validatedAt: new Date(),
+                        }
+                    })
 
                     return {
                         id: user.id,
