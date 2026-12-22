@@ -43,6 +43,7 @@ export default async function DashboardPage() {
     pendingCotisants,
     recentContribs,
     recentEvents,
+    activeMembersWithBirthday,
   ] = await Promise.all([
     prisma.person.count(),
     prisma.person.findFirst({
@@ -79,6 +80,10 @@ export default async function DashboardPage() {
     prisma.familyEvent.findMany({
       take: 3,
       orderBy: { eventDate: "desc" },
+    }),
+    prisma.familyMember.findMany({
+      where: { status: "ACTIVE", birthDate: { not: null } },
+      include: { user: true },
     }),
   ])
 
@@ -154,20 +159,57 @@ export default async function DashboardPage() {
   const oldestLiving = sortedByAge[0]
 
   const today = new Date()
-  const upcomingBirthdays = persons
+  const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+
+  const treeBirthdays = persons
     .filter((p) => p.birthDate && !p.deathDate)
     .map((p) => {
       const birth = new Date(p.birthDate!)
-      const nextBirthday = new Date(today.getFullYear(), birth.getMonth(), birth.getDate())
-      if (nextBirthday < today) {
-        nextBirthday.setFullYear(today.getFullYear() + 1)
+      const next = new Date(today.getFullYear(), birth.getMonth(), birth.getDate())
+      if (next < todayMidnight) next.setFullYear(today.getFullYear() + 1)
+      const daysUntil = Math.round((next.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24))
+      return {
+        id: `p-${p.id}`,
+        firstName: p.firstName,
+        lastName: p.lastName,
+        href: `/person/${p.id}`,
+        daysUntil,
       }
-      const daysUntil = Math.ceil((nextBirthday.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-      return { person: p, daysUntil }
     })
-    .filter(({ daysUntil }) => daysUntil <= 30)
+
+  const memberBirthdays = (activeMembersWithBirthday || [])
+    .filter((m) => m.birthDate)
+    .map((m) => {
+      const birth = new Date(m.birthDate!)
+      const next = new Date(today.getFullYear(), birth.getMonth(), birth.getDate())
+      if (next < todayMidnight) next.setFullYear(today.getFullYear() + 1)
+      const daysUntil = Math.round((next.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24))
+      const nameParts = (m.user.name || "Membre").split(" ")
+      return {
+        id: `m-${m.id}`,
+        firstName: m.firstName || nameParts[0] || "Membre",
+        lastName: m.lastName || nameParts.slice(1).join(" "),
+        href: m.personId ? `/person/${m.personId}` : "/caisse",
+        daysUntil,
+      }
+    })
+
+  const seenNames = new Set<string>()
+  const upcomingBirthdays = [...memberBirthdays, ...treeBirthdays]
+    .filter((b) => b.daysUntil <= 30)
     .sort((a, b) => a.daysUntil - b.daysUntil)
+    .filter((b) => {
+      const key = `${b.firstName} ${b.lastName}`.toLowerCase().trim()
+      if (seenNames.has(key)) return false
+      seenNames.add(key)
+      return true
+    })
     .slice(0, 5)
+    .map((b) => ({
+      person: { id: b.id, firstName: b.firstName, lastName: b.lastName },
+      href: b.href,
+      daysUntil: b.daysUntil,
+    }))
 
   return (
     <div className="min-h-screen bg-background">
@@ -452,13 +494,13 @@ export default async function DashboardPage() {
             <CardContent className="p-5">
               {upcomingBirthdays.length > 0 ? (
                 <div className="space-y-3">
-                  {upcomingBirthdays.map(({ person, daysUntil }) => (
+                  {upcomingBirthdays.map(({ person, href, daysUntil }) => (
                     <Link
                       key={person.id}
-                      href={`/person/${person.id}`}
+                      href={href}
                       className="flex items-center gap-3.5 p-3 rounded-xl border border-border/70 hover:bg-secondary/50 transition-colors"
                     >
-                      <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-semibold text-sm shrink-0">
+                      <div className="h-10 w-10 rounded-lg bg-amber-500/15 text-amber-700 flex items-center justify-center font-semibold text-sm shrink-0">
                         {person.firstName[0]}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -469,10 +511,10 @@ export default async function DashboardPage() {
                           <span
                             className={cn(
                               "h-1.5 w-1.5 rounded-full",
-                              daysUntil === 0 ? "bg-red-500" : "bg-primary"
+                              daysUntil === 0 ? "bg-rose-500 animate-pulse" : "bg-amber-500"
                             )}
                           />
-                          {daysUntil === 0 ? "Aujourd'hui" : `Dans ${daysUntil} jour${daysUntil > 1 ? "s" : ""}`}
+                          {daysUntil === 0 ? "Joyeux anniversaire aujourd'hui !" : `Dans ${daysUntil} jour${daysUntil > 1 ? "s" : ""}`}
                         </p>
                       </div>
                     </Link>

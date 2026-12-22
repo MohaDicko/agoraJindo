@@ -10,6 +10,7 @@ import {
   INACTIVE_MONTHLY_FEE,
   TREASURY_START_MONTH,
   TREASURY_START_YEAR,
+  getElapsedContributionMonths,
   isTreasuryManager,
 } from "@/lib/treasury-utils"
 
@@ -36,6 +37,9 @@ const contributionSchema = z.object({
   memberId: z.string().min(1, "Veuillez sélectionner un membre."),
   year: z.coerce.number().int().min(TREASURY_START_YEAR, `Les cotisations démarrent en décembre ${TREASURY_START_YEAR}.`).max(2100),
   month: z.coerce.number().int().min(1).max(12),
+  monthsCount: z.coerce.number().int().refine((v) => [1, 3, 6, 12, 24].includes(v), {
+    message: "Durée invalide (1, 3, 6, 12 ou 24 mois).",
+  }).optional().default(1),
   amount: z.coerce.number().int().min(100, "Le montant doit être positif."),
   paymentMethod: z.enum(["WAVE", "ORANGE_MONEY", "FREE_MONEY", "ESPECES", "VIREMENT", "AUTRE"]),
   reference: z.string().trim().optional().default(""),
@@ -54,6 +58,7 @@ const familyEventSchema = z.object({
   paymentMethod: z.enum(["WAVE", "ORANGE_MONEY", "FREE_MONEY", "ESPECES", "VIREMENT", "AUTRE"]),
   reference: z.string().trim().optional().default(""),
   description: z.string().trim().optional().default(""),
+  allowUnpaidOverride: z.boolean().optional().default(false),
 })
 
 const eventRuleSchema = z.object({
@@ -434,41 +439,81 @@ export async function recordContributionAction(rawInput: z.infer<typeof contribu
       }
     }
 
-    const existing = await prisma.contribution.findUnique({
-      where: {
-        memberId_year_month: {
-          memberId: data.memberId,
-          year: data.year,
-          month: data.month,
-        },
-      },
-    })
-
-    if (existing) {
-      return {
-        success: false,
-        error: "La cotisation de ce membre est déjà enregistrée pour ce mois.",
+    // Compute consecutive months (1, 3, 6, 12 or 24 months)
+    const count = data.monthsCount ?? 1
+    const targetPeriods: Array<{ year: number; month: number }> = []
+    let curY = data.year
+    let curM = data.month
+    for (let i = 0; i < count; i++) {
+      targetPeriods.push({ year: curY, month: curM })
+      curM++
+      if (curM > 12) {
+        curM = 1
+        curY++
       }
     }
 
-    await prisma.contribution.create({
-      data: {
+    const existingList = await prisma.contribution.findMany({
+      where: {
         memberId: data.memberId,
-        year: data.year,
-        month: data.month,
-        amount: data.amount,
-        paymentMethod: data.paymentMethod,
-        reference: data.reference || null,
-        note: data.note || null,
-        paidAt: paidAtDate,
-        recordedById: session.user.id,
+        OR: targetPeriods.map((p) => ({ year: p.year, month: p.month })),
       },
+      select: { year: true, month: true },
     })
+    const existingSet = new Set(existingList.map((e) => `${e.year}-${e.month}`))
+    const toCreate = targetPeriods.filter((p) => !existingSet.has(`${p.year}-${p.month}`))
+
+    if (toCreate.length === 0) {
+      return {
+        success: false,
+        error:
+          count === 1
+            ? "La cotisation de ce membre est déjà enregistrée pour ce mois."
+            : "Tous les mois de cette période sont déjà payés pour ce membre.",
+      }
+    }
+
+    const periodNote =
+      count > 1
+        ? `${data.note ? data.note + " — " : ""}Paiement groupé (${count} mois)`
+        : data.note || null
+
+    await prisma.$transaction(
+      toCreate.map((p, idx) =>
+        prisma.contribution.create({
+          data: {
+            memberId: data.memberId,
+            year: p.year,
+            month: p.month,
+            amount: data.amount,
+            paymentMethod: data.paymentMethod,
+            reference: data.reference
+              ? count > 1
+                ? `${data.reference}-${idx + 1}`
+                : data.reference
+              : null,
+            note: periodNote,
+            paidAt: paidAtDate,
+            recordedById: session.user.id,
+          },
+        })
+      )
+    )
 
     revalidatePath("/caisse")
     revalidatePath("/")
 
-    return { success: true, message: "Cotisation enregistrée et publiée en temps réel !" }
+    const skipped = targetPeriods.length - toCreate.length
+    const totalPaid = toCreate.length * data.amount
+    return {
+      success: true,
+      message:
+        toCreate.length === 1
+          ? "Cotisation enregistrée et publiée en temps réel !"
+          : `${toCreate.length} mois enregistrés (${totalPaid.toLocaleString("fr-FR")} F CFA)${
+              skipped > 0 ? ` — ${skipped} mois déjà payé(s) ignoré(s)` : ""
+            } !`,
+    }
   } catch (error) {
     console.error("recordContributionAction error:", error)
     return { success: false, error: "Erreur lors de l'enregistrement de la cotisation." }
@@ -519,6 +564,27 @@ export async function recordFamilyEventAction(rawInput: z.infer<typeof familyEve
     const parsedEventDate = new Date(data.eventDate)
     if (Number.isNaN(parsedEventDate.getTime())) {
       return { success: false, error: "La date de l'événement est invalide." }
+    }
+
+    // Eligibility check: contributor must be up-to-date to receive a family benefit
+    if (data.beneficiaryMemberId && !data.allowUnpaidOverride) {
+      const benefMember = await prisma.familyMember.findUnique({
+        where: { id: data.beneficiaryMemberId },
+        include: { contributions: { select: { year: true, month: true } } },
+      })
+      if (benefMember && benefMember.monthlyFee > 0 && benefMember.activityStatus !== "EXEMPT") {
+        const elapsed = getElapsedContributionMonths(TREASURY_START_YEAR, TREASURY_START_MONTH)
+        const paidKeys = new Set(
+          benefMember.contributions.map((c) => `${c.year}-${String(c.month).padStart(2, "0")}`)
+        )
+        const missingCount = elapsed.filter((m) => !paidKeys.has(m.key)).length
+        if (missingCount > 0) {
+          return {
+            success: false,
+            error: `Ce membre n'est pas à jour (${missingCount} mois à régulariser). Il doit être à jour dans ses cotisations pour bénéficier de cette aide.`,
+          }
+        }
+      }
     }
 
     await prisma.familyEvent.create({

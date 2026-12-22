@@ -40,6 +40,7 @@ export interface MemberOption {
   email: string
   activityStatus: string
   monthlyFee: number
+  missingMonthsCount?: number
 }
 
 export interface EventRuleOption {
@@ -75,6 +76,7 @@ export function RecordContributionDialog({
   const [memberId, setMemberId] = useState(defaultMemberId || members[0]?.id || "")
   const [year, setYear] = useState(defaultYear)
   const [month, setMonth] = useState(defaultMonth)
+  const [monthsCount, setMonthsCount] = useState<number>(1)
   const [amount, setAmount] = useState(2000)
   const [paymentMethod, setPaymentMethod] = useState<"WAVE" | "ORANGE_MONEY" | "FREE_MONEY" | "ESPECES" | "VIREMENT" | "AUTRE">("WAVE")
   const [reference, setReference] = useState("")
@@ -88,6 +90,7 @@ export function RecordContributionDialog({
       setMemberId(targetId)
       setYear(defaultYear)
       setMonth(defaultYear === TREASURY_START_YEAR ? 12 : defaultMonth)
+      setMonthsCount(1)
       const found = members.find((m) => m.id === targetId)
       if (found) setAmount(found.monthlyFee)
       setReference("")
@@ -122,6 +125,7 @@ export function RecordContributionDialog({
         memberId,
         year,
         month,
+        monthsCount,
         amount,
         paymentMethod,
         reference,
@@ -202,9 +206,38 @@ export function RecordContributionDialog({
             </div>
           </div>
 
+          <div className="space-y-1.5">
+            <Label>Durée payée *</Label>
+            <div className="grid grid-cols-5 gap-1.5">
+              {[
+                { value: 1, label: "1 mois" },
+                { value: 3, label: "3 mois" },
+                { value: 6, label: "6 mois" },
+                { value: 12, label: "1 an" },
+                { value: 24, label: "2 ans" },
+              ].map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setMonthsCount(opt.value)}
+                  className={`h-10 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                    monthsCount === opt.value
+                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                      : "bg-background border-border text-foreground hover:border-primary/50"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs font-semibold text-primary pt-1 tabular-nums">
+              Total à encaisser : {monthsCount} × {formatFCFA(amount)} = {formatFCFA(monthsCount * amount)}
+            </p>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="contrib-amount">Montant (F CFA) *</Label>
+              <Label htmlFor="contrib-amount">Tarif mensuel (F CFA) *</Label>
               <Input
                 id="contrib-amount"
                 type="number"
@@ -314,7 +347,19 @@ export function RecordEventDialog({
   const [paymentMethod, setPaymentMethod] = useState<"WAVE" | "ORANGE_MONEY" | "FREE_MONEY" | "ESPECES" | "VIREMENT" | "AUTRE">("WAVE")
   const [reference, setReference] = useState("")
   const [description, setDescription] = useState("")
+  const [allowUnpaidOverride, setAllowUnpaidOverride] = useState(false)
   const [loading, setLoading] = useState(false)
+
+  const selectedBeneficiary =
+    beneficiaryMemberId !== "NONE"
+      ? members.find((m) => m.id === beneficiaryMemberId) || null
+      : null
+  const beneficiaryMissing = selectedBeneficiary?.missingMonthsCount ?? 0
+  const isBeneficiaryLate =
+    selectedBeneficiary !== null &&
+    selectedBeneficiary.monthlyFee > 0 &&
+    selectedBeneficiary.activityStatus !== "EXEMPT" &&
+    beneficiaryMissing > 0
 
   function handleRuleChange(id: string) {
     setRuleId(id)
@@ -351,6 +396,7 @@ export function RecordEventDialog({
         paymentMethod,
         reference,
         description,
+        allowUnpaidOverride,
       })
       if (!res.success) {
         toast.error(res.error || "Erreur lors de l'enregistrement.")
@@ -409,11 +455,41 @@ export function RecordEventDialog({
                 <SelectItem value="NONE">Saisir le nom manuellement</SelectItem>
                 {members.map((m) => (
                   <SelectItem key={m.id} value={m.id}>
-                    {m.name}
+                    {m.name} {(m.missingMonthsCount ?? 0) === 0 ? "✓ À jour" : `⚠️ ${m.missingMonthsCount} mois en retard`}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {selectedBeneficiary && (
+              <div
+                className={`mt-2 rounded-xl px-3.5 py-2.5 text-xs border ${
+                  isBeneficiaryLate
+                    ? "bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-300"
+                    : "bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300"
+                }`}
+              >
+                {isBeneficiaryLate ? (
+                  <div className="space-y-2">
+                    <p className="font-bold">
+                      ⚠️ Non éligible automatiquement : {beneficiaryMissing} mois de cotisation à régulariser.
+                    </p>
+                    <label className="flex items-center gap-2 cursor-pointer font-medium">
+                      <input
+                        type="checkbox"
+                        checked={allowUnpaidOverride}
+                        onChange={(e) => setAllowUnpaidOverride(e.target.checked)}
+                        className="rounded"
+                      />
+                      Dérogation exceptionnelle Admin (forcer le décaissement)
+                    </label>
+                  </div>
+                ) : (
+                  <p className="font-bold">
+                    ✓ Membre à jour dans ses cotisations — Éligible à cette aide !
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -538,7 +614,19 @@ export function EventRuleDialog({ open, onOpenChange, rule }: EventRuleDialogPro
   const [label, setLabel] = useState("")
   const [amount, setAmount] = useState(25000)
   const [description, setDescription] = useState("")
+  const [allowUnpaidOverride, setAllowUnpaidOverride] = useState(false)
   const [loading, setLoading] = useState(false)
+
+  const selectedBeneficiary =
+    beneficiaryMemberId !== "NONE"
+      ? members.find((m) => m.id === beneficiaryMemberId) || null
+      : null
+  const beneficiaryMissing = selectedBeneficiary?.missingMonthsCount ?? 0
+  const isBeneficiaryLate =
+    selectedBeneficiary !== null &&
+    selectedBeneficiary.monthlyFee > 0 &&
+    selectedBeneficiary.activityStatus !== "EXEMPT" &&
+    beneficiaryMissing > 0
 
   useEffect(() => {
     if (open) {

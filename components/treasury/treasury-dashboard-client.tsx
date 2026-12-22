@@ -398,13 +398,20 @@ export function TreasuryDashboardClient({
     }
   }
 
-  const memberOptions = cotisantMembers.map((m) => ({
-    id: m.id,
-    name: m.name,
-    email: m.email,
-    activityStatus: m.activityStatus,
-    monthlyFee: m.monthlyFee,
-  }))
+  const memberOptions = cotisantMembers.map((m) => {
+    const memberPaid = paidLookup.get(m.id)
+    const paidCount = memberPaid
+      ? elapsedMonths.filter((em) => memberPaid.has(em.key)).length
+      : 0
+    return {
+      id: m.id,
+      name: m.name,
+      email: m.email,
+      activityStatus: m.activityStatus,
+      monthlyFee: m.monthlyFee,
+      missingMonthsCount: Math.max(0, elapsedMonths.length - paidCount),
+    }
+  })
 
   // Current period collection progress
   const latestMonth = elapsedMonths[elapsedMonths.length - 1] || {
