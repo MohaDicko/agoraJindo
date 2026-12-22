@@ -31,7 +31,7 @@ export function AddMediaDialog({ personId, personName }: AddMediaDialogProps) {
 
     const [open, setOpen] = React.useState(false)
     const [isPending, setIsPending] = React.useState(false)
-    const [uploadMode, setUploadMode] = React.useState<"url" | "file">("file")
+    const [uploadMode, setUploadMode] = React.useState<"url" | "file">(supabase ? "file" : "url")
     const [selectedFile, setSelectedFile] = React.useState<File | null>(null)
 
     if (!canEdit) return null
@@ -46,24 +46,36 @@ export function AddMediaDialog({ personId, personName }: AddMediaDialogProps) {
 
             // Handle File Upload if in file mode
             if (uploadMode === "file" && selectedFile) {
-                const fileExt = selectedFile.name.split('.').pop()
-                const fileName = `${personId}/${Date.now()}.${fileExt}`
-                const bucketName = "media" // Ensure this bucket exists in Supabase
+                if (!supabase) {
+                    if (selectedFile.size > 1.5 * 1024 * 1024) {
+                        throw new Error("Fichier trop volumineux (max 1,5 Mo sans stockage Supabase). Utilisez plutôt une URL d'image.")
+                    }
+                    finalUrl = await new Promise<string>((resolve, reject) => {
+                        const reader = new FileReader()
+                        reader.onload = () => resolve(String(reader.result || ""))
+                        reader.onerror = () => reject(new Error("Impossible de lire le fichier sélectionné."))
+                        reader.readAsDataURL(selectedFile)
+                    })
+                } else {
+                    const fileExt = selectedFile.name.split('.').pop()
+                    const fileName = `${personId}/${Date.now()}.${fileExt}`
+                    const bucketName = "media" // Ensure this bucket exists in Supabase
 
-                const { data: uploadData, error: uploadError } = await supabase.storage
-                    .from(bucketName)
-                    .upload(fileName, selectedFile)
+                    const { error: uploadError } = await supabase.storage
+                        .from(bucketName)
+                        .upload(fileName, selectedFile)
 
-                if (uploadError) {
-                    throw new Error(`Erreur d'upload: ${uploadError.message}`)
+                    if (uploadError) {
+                        throw new Error(`Erreur d'upload: ${uploadError.message}`)
+                    }
+
+                    // Get Public URL
+                    const { data: publicUrlData } = supabase.storage
+                        .from(bucketName)
+                        .getPublicUrl(fileName)
+
+                    finalUrl = publicUrlData.publicUrl
                 }
-
-                // Get Public URL
-                const { data: publicUrlData } = supabase.storage
-                    .from(bucketName)
-                    .getPublicUrl(fileName)
-
-                finalUrl = publicUrlData.publicUrl
             } else if (uploadMode === "file" && !selectedFile) {
                 throw new Error("Veuillez sélectionner un fichier.")
             }
