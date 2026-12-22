@@ -182,7 +182,8 @@ export function TreasuryDashboardClient({
   const [receiptOpen, setReceiptOpen] = useState(false)
   const [selectedReceipt, setSelectedReceipt] = useState<ReceiptItem | null>(null)
 
-  // Filters
+  // Filters & active tab
+  const [activeTab, setActiveTab] = useState<string>("journal")
   const [ledgerFilter, setLedgerFilter] = useState<"ALL" | "IN" | "OUT">("ALL")
   const [ledgerSearch, setLedgerSearch] = useState("")
   const [selectedYear, setSelectedYear] = useState<number>(TREASURY_START_YEAR)
@@ -602,6 +603,33 @@ export function TreasuryDashboardClient({
         </div>
       </section>
 
+      {/* Admin Alert Banner for Pending Registrations */}
+      {canManage && pendingMembers.length > 0 && (
+        <section className="rounded-2xl border-2 border-amber-500/40 bg-amber-500/10 p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="h-10 w-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+              <Clock className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-bold text-sm sm:text-base text-foreground">
+                {pendingMembers.length} inscription{pendingMembers.length > 1 ? "s" : ""} en attente de votre validation
+              </p>
+              <p className="text-xs text-muted-foreground">
+                En validant, le membre est activé et ajouté automatiquement à l&apos;arbre généalogique.
+              </p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            onClick={() => setActiveTab("membres")}
+            className="rounded-xl bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold gap-1.5 shrink-0"
+          >
+            <UserCheck className="h-4 w-4" />
+            Voir et valider
+          </Button>
+        </section>
+      )}
+
       {/* ================================================== */}
       {/* PERSONAL MEMBER STATUS ("MA SITUATION")            */}
       {/* ================================================== */}
@@ -731,7 +759,7 @@ export function TreasuryDashboardClient({
       {/* ================================================== */}
       {/* MAIN TABS                                          */}
       {/* ================================================== */}
-      <Tabs defaultValue="journal" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="h-auto p-1.5 rounded-2xl bg-muted/60 border border-border/60 flex flex-wrap gap-1 w-full lg:w-fit">
           <TabsTrigger value="journal" className="rounded-xl px-5 py-3 text-sm font-bold gap-2">
             <Wallet className="h-4 w-4" />
