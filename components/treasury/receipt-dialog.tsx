@@ -69,13 +69,21 @@ export function ReceiptDialog({ open, onOpenChange, item, groupName }: ReceiptDi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md rounded-3xl">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl font-black flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" />
-            Reçu Officiel — {groupName}
-          </DialogTitle>
-          <DialogDescription>
-            Justificatif certifié de la caisse familiale en temps réel.
-          </DialogDescription>
+          <div className="flex items-center gap-3">
+            <img
+              src="/agora-jindo-logo.jpg"
+              alt="Logo Agora Jindo"
+              className="h-11 w-11 rounded-full object-cover border border-border bg-white shrink-0"
+            />
+            <div>
+              <DialogTitle className="font-serif text-xl font-bold flex items-center gap-2">
+                Reçu Officiel — {groupName}
+              </DialogTitle>
+              <DialogDescription className="mt-0.5">
+                Justificatif certifié de la caisse familiale.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
         <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-5 space-y-4">

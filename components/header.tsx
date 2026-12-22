@@ -45,9 +45,11 @@ export function Header() {
             {/* Brand + Desktop Navigation */}
             <div className="flex items-center gap-6 h-full">
               <Link href="/" className="flex items-center gap-2.5 shrink-0">
-                <div className="h-8 w-8 md:h-9 md:w-9 rounded-xl bg-linear-to-br from-[#1e3a5f] to-[#0f213a] text-white flex items-center justify-center shadow-sm">
-                  <GitFork className="h-4 w-4 text-amber-300" />
-                </div>
+                <img
+                  src="/agora-jindo-logo.jpg"
+                  alt="Logo Agora Jindo"
+                  className="h-9 w-9 md:h-10 md:w-10 rounded-full object-cover border border-border bg-white shadow-xs"
+                />
                 <span className="font-serif text-base md:text-lg font-bold text-foreground tracking-tight">
                   Agora <span className="text-amber-600">Jindo</span>
                 </span>

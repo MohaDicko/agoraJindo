@@ -179,6 +179,12 @@ export default async function DashboardPage() {
         {/* ================================================== */}
         <section className="space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/agora-jindo-logo.jpg"
+              alt="Logo Agora Jindo"
+              className="h-14 w-14 md:h-16 md:w-16 rounded-full object-cover border border-border bg-white shadow-sm shrink-0"
+            />
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-primary">
                 Groupe familial {family?.name || "Agora Jindo"} • Temps réel
@@ -187,6 +193,7 @@ export default async function DashboardPage() {
                 Situation de la caisse à l&apos;instant T
               </h1>
             </div>
+          </div>
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold w-fit">
               <ShieldCheck className="h-3.5 w-3.5" />
               {activeCotisants} jeune{activeCotisants > 1 ? "s" : ""} cotisant{activeCotisants > 1 ? "s" : ""}
