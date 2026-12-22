@@ -13,14 +13,14 @@ const DEFAULT_EVENT_RULES = [
   {
     code: "BAPTEME",
     label: "Baptême",
-    amount: 25000,
+    amount: 50000,
     description: "Participation familiale à l'occasion d'un baptême.",
     icon: "Baby",
   },
   {
     code: "DECES",
     label: "Décès / Soutien deuil",
-    amount: 75000,
+    amount: 50000,
     description: "Assistance solidaire en cas de décès d'un membre ou d'un proche parent.",
     icon: "Flower2",
   },

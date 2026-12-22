@@ -11,14 +11,14 @@ const DEFAULT_EVENT_RULES = [
   {
     code: "BAPTEME",
     label: "Baptême",
-    amount: 25000,
+    amount: 50000,
     description: "Participation familiale à l'occasion d'un baptême.",
     icon: "Baby",
   },
   {
     code: "DECES",
     label: "Décès / Soutien deuil",
-    amount: 75000,
+    amount: 50000,
     description: "Assistance solidaire en cas de décès d'un membre ou d'un proche parent.",
     icon: "Flower2",
   },
@@ -60,6 +60,11 @@ export async function ensureTreasuryDefaults() {
     })
 
     if (existing) {
+      // Ensure official fixed rates (Mariage, Baptême, Décès = 50 000 F CFA) are synced
+      await prisma.eventBenefitRule.updateMany({
+        where: { code: { in: ["MARIAGE", "BAPTEME", "DECES"] } },
+        data: { amount: 50000 },
+      })
       initialized = true
       return
     }
