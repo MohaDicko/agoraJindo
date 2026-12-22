@@ -174,161 +174,190 @@ export default async function DashboardPage() {
       <Header />
 
       <main className="container mx-auto px-4 py-8 md:py-10 space-y-10">
-        {/* Top Overview & Treasury Summary */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Family Overview */}
-          <div className="lg:col-span-7 rounded-2xl border border-border bg-card p-7 md:p-9 flex flex-col justify-between gap-6 shadow-sm">
-            <div className="space-y-3">
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
-                Groupe familial {family?.name || "Agora Jindo"}
+        {/* ================================================== */}
+        {/* 1. SITUATION DE LA CAISSE À L'INSTANT T (0 CLIC)   */}
+        {/* ================================================== */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-primary">
+                Groupe familial {family?.name || "Agora Jindo"} • Temps réel
               </p>
-              <h1 className="font-serif text-3xl md:text-5xl font-semibold text-foreground tracking-tight leading-tight">
-                Suivi des cotisations et mémoire familiale
+              <h1 className="font-serif text-2xl md:text-4xl font-bold text-foreground tracking-tight mt-0.5">
+                Situation de la caisse à l&apos;instant T
               </h1>
-              <p className="text-sm md:text-base text-muted-foreground max-w-xl leading-relaxed">
-                Consultez l&apos;état de la caisse en temps réel, les sommes versées pour les événements familiaux et l&apos;arbre généalogique complet.
+            </div>
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold w-fit">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              {activeCotisants} jeune{activeCotisants > 1 ? "s" : ""} cotisant{activeCotisants > 1 ? "s" : ""}
+              {pendingCotisants > 0 ? ` • ${pendingCotisants} en attente` : ""}
+            </span>
+          </div>
+
+          {/* 3 Crystal-Clear Money Totals */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="rounded-2xl bg-linear-to-br from-[#1e3a5f] via-[#1a3354] to-[#0f213a] text-white p-6 md:p-7 shadow-md border border-[#2c4c77]/50">
+              <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                Ce qu&apos;il y a en caisse
+              </p>
+              <p className="font-serif text-4xl font-bold tabular-nums mt-2 text-white">
+                {formatFCFA(treasuryBalance)}
+              </p>
+              <p className="text-xs text-blue-100/80 mt-2">
+                Disponible maintenant (depuis décembre 2026)
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <Link href="/caisse">
-                <Button className="w-full h-12 px-4 rounded-xl font-bold gap-2 text-sm">
-                  <Wallet className="h-4 w-4" />
-                  Voir la caisse
-                </Button>
-              </Link>
-              <Link href="/tree">
-                <Button variant="outline" className="w-full h-12 px-4 rounded-xl font-bold gap-2 text-sm">
-                  <TreePine className="h-4 w-4 text-primary" />
-                  Arbre familial
-                </Button>
-              </Link>
-              <Link href="/inscription">
-                <Button variant="outline" className="w-full h-12 px-4 rounded-xl font-bold gap-2 text-sm">
-                  <UserPlus className="h-4 w-4 text-amber-600" />
-                  M&apos;inscrire
-                </Button>
-              </Link>
+            <div className="rounded-2xl bg-card border-2 border-blue-600/20 p-6 md:p-7 shadow-xs">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                  Total des Entrées (+)
+                </p>
+                <span className="h-9 w-9 rounded-xl bg-blue-600/12 text-blue-700 flex items-center justify-center">
+                  <ArrowUpRight className="h-5 w-5" />
+                </span>
+              </div>
+              <p className="font-serif text-3xl md:text-4xl font-bold tabular-nums mt-2 text-blue-700">
+                + {formatFCFA(totalCollected)}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Cotisations reçues ({contribAgg._count} paiement{contribAgg._count > 1 ? "s" : ""})
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-card border-2 border-amber-500/25 p-6 md:p-7 shadow-xs">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-700">
+                  Total des Sorties (−)
+                </p>
+                <span className="h-9 w-9 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center">
+                  <ArrowDownRight className="h-5 w-5" />
+                </span>
+              </div>
+              <p className="font-serif text-3xl md:text-4xl font-bold tabular-nums mt-2 text-amber-700">
+                − {formatFCFA(totalSpent)}
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Aides versées ({eventAgg._count} événement{eventAgg._count > 1 ? "s" : ""})
+              </p>
             </div>
           </div>
 
-          {/* Live Treasury Card */}
-          <div className="lg:col-span-5 rounded-2xl bg-linear-to-br from-[#1e3a5f] via-[#1a3354] to-[#0f213a] text-white p-7 md:p-9 flex flex-col justify-between gap-6 shadow-md border border-[#2c4c77]/50">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/12 text-xs font-semibold uppercase tracking-wider text-amber-300">
-                  <ShieldCheck className="h-4 w-4" />
-                  Caisse en temps réel
-                </span>
-                <span className="text-xs text-blue-100/80">Depuis déc. 2026</span>
-              </div>
-              <div>
-                <p className="text-xs text-blue-100/80">Solde disponible</p>
-                <p className="font-serif text-4xl md:text-5xl font-semibold tabular-nums mt-1 text-white">
-                  {formatFCFA(treasuryBalance)}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/15 text-xs">
-              <div>
-                <p className="text-blue-100/75">Encaissé</p>
-                <p className="font-semibold text-sm tabular-nums mt-0.5 text-sky-200">
-                  {formatFCFA(totalCollected)}
-                </p>
-              </div>
-              <div>
-                <p className="text-blue-100/75">Dépensé</p>
-                <p className="font-semibold text-sm tabular-nums mt-0.5 text-amber-200">
-                  {formatFCFA(totalSpent)}
-                </p>
-              </div>
-              <div>
-                <p className="text-blue-100/75">Cotisants</p>
-                <p className="font-semibold text-sm tabular-nums mt-0.5 text-white">
-                  {activeCotisants} actifs{pendingCotisants > 0 ? ` (+${pendingCotisants})` : ""}
-                </p>
-              </div>
-            </div>
-
-            <Link href="/caisse" className="w-full">
-              <Button className="w-full h-10 rounded-lg bg-amber-500 text-slate-950 hover:bg-amber-400 font-semibold gap-2 shadow-sm">
-                Consulter le journal détaillé
-                <ArrowRight className="h-4 w-4" />
+          {/* 3 Big Unmistakable Action Buttons */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Link href="/inscription">
+              <Button className="w-full h-14 rounded-xl font-bold text-base gap-2.5 bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-sm">
+                <UserPlus className="h-5 w-5" />
+                S&apos;inscrire (Jeunes)
+              </Button>
+            </Link>
+            <Link href="/tree">
+              <Button className="w-full h-14 rounded-xl font-bold text-base gap-2.5 bg-[#1e3a5f] text-white hover:bg-[#162d4b] shadow-sm">
+                <TreePine className="h-5 w-5 text-amber-300" />
+                Voir l&apos;arbre familial
+              </Button>
+            </Link>
+            <Link href="/caisse">
+              <Button variant="outline" className="w-full h-14 rounded-xl font-bold text-base gap-2.5 border-2">
+                <Wallet className="h-5 w-5 text-primary" />
+                Toute la caisse &amp; Reçus
               </Button>
             </Link>
           </div>
         </section>
 
-        {/* Zero-Click Recent Money Movements */}
-        <Card className="rounded-2xl border border-border bg-card shadow-xs">
-          <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-4">
-            <div>
-              <CardTitle className="font-serif text-xl font-semibold">
-                Derniers mouvements de la caisse
-              </CardTitle>
-              <CardDescription>
-                Aperçu direct des dernières cotisations reçues et aides versées
-              </CardDescription>
-            </div>
-            <Link href="/caisse">
-              <Button variant="outline" size="sm" className="rounded-lg font-semibold gap-1.5">
-                Tout voir
-                <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent className="p-0 divide-y divide-border/60">
-            {recentMovements.length === 0 ? (
-              <div className="py-8 text-center text-sm text-muted-foreground">
-                Aucun mouvement enregistré pour le moment.
+        {/* ================================================== */}
+        {/* 2. DERNIÈRES ENTRÉES vs DERNIÈRES SORTIES          */}
+        {/* ================================================== */}
+        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Entrées */}
+          <Card className="rounded-2xl border border-border bg-card shadow-xs">
+            <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-4">
+              <div>
+                <CardTitle className="font-serif text-lg font-bold text-blue-700 flex items-center gap-2">
+                  <ArrowUpRight className="h-5 w-5" />
+                  Dernières Entrées
+                </CardTitle>
+                <CardDescription>Qui vient de cotiser</CardDescription>
               </div>
-            ) : (
-              recentMovements.map((m) => (
-                <div
-                  key={m.id}
-                  className="px-6 py-3.5 flex items-center justify-between gap-4 hover:bg-muted/30 transition-colors"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div
-                      className={cn(
-                        "h-9 w-9 rounded-xl flex items-center justify-center shrink-0",
-                        m.kind === "IN"
-                          ? "bg-blue-600/12 text-blue-700"
-                          : "bg-amber-500/15 text-amber-700"
-                      )}
-                    >
-                      {m.kind === "IN" ? (
-                        <ArrowUpRight className="h-4 w-4" />
-                      ) : (
-                        <ArrowDownRight className="h-4 w-4" />
-                      )}
-                    </div>
+              <Link href="/caisse">
+                <Button variant="ghost" size="sm" className="text-xs font-semibold gap-1">
+                  Tout voir <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="p-0 divide-y divide-border/60">
+              {recentContribs.length === 0 ? (
+                <div className="py-8 text-center text-sm text-muted-foreground">
+                  Aucune cotisation enregistrée pour le moment.
+                </div>
+              ) : (
+                recentContribs.map((c) => (
+                  <div key={c.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground truncate">{m.label}</p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {m.detail} •{" "}
-                        {new Date(m.date).toLocaleDateString("fr-FR", {
+                      <p className="text-sm font-semibold text-foreground truncate">
+                        {c.member.user.name || "Membre"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Mois {String(c.month).padStart(2, "0")}/{c.year} •{" "}
+                        {new Date(c.paidAt).toLocaleDateString("fr-FR", {
                           day: "2-digit",
                           month: "short",
-                          year: "numeric",
                         })}
                       </p>
                     </div>
+                    <span className="text-sm font-bold tabular-nums text-blue-700 whitespace-nowrap">
+                      + {formatFCFA(c.amount)}
+                    </span>
                   </div>
-                  <p
-                    className={cn(
-                      "text-sm sm:text-base font-bold tabular-nums whitespace-nowrap",
-                      m.kind === "IN" ? "text-blue-700" : "text-amber-700"
-                    )}
-                  >
-                    {m.kind === "IN" ? "+" : "−"} {formatFCFA(m.amount)}
-                  </p>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Sorties */}
+          <Card className="rounded-2xl border border-border bg-card shadow-xs">
+            <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-4">
+              <div>
+                <CardTitle className="font-serif text-lg font-bold text-amber-700 flex items-center gap-2">
+                  <ArrowDownRight className="h-5 w-5" />
+                  Dernières Sorties
+                </CardTitle>
+                <CardDescription>Ce qui a été dépensé et pour qui</CardDescription>
+              </div>
+              <Link href="/caisse">
+                <Button variant="ghost" size="sm" className="text-xs font-semibold gap-1">
+                  Tout voir <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </CardHeader>
+            <CardContent className="p-0 divide-y divide-border/60">
+              {recentEvents.length === 0 ? (
+                <div className="py-8 text-center text-sm text-muted-foreground">
+                  Aucune dépense enregistrée pour le moment.
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+              ) : (
+                recentEvents.map((e) => (
+                  <div key={e.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">{e.title}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        Pour {e.beneficiaryName} •{" "}
+                        {new Date(e.eventDate).toLocaleDateString("fr-FR", {
+                          day: "2-digit",
+                          month: "short",
+                        })}
+                      </p>
+                    </div>
+                    <span className="text-sm font-bold tabular-nums text-amber-700 whitespace-nowrap">
+                      − {formatFCFA(e.amount)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </section>
 
         {/* Key Stats with Colored Icon Badges */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
