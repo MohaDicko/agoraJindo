@@ -35,7 +35,7 @@ const registerSchema = z.object({
 
 const contributionSchema = z.object({
   memberId: z.string().min(1, "Veuillez sélectionner un membre."),
-  year: z.coerce.number().int().min(TREASURY_START_YEAR, `Les cotisations démarrent en décembre ${TREASURY_START_YEAR}.`).max(2100),
+  year: z.coerce.number().int().min(TREASURY_START_YEAR, `Les cotisations démarrent en janvier ${TREASURY_START_YEAR}.`).max(2100),
   month: z.coerce.number().int().min(1).max(12),
   monthsCount: z.coerce.number().int().refine((v) => [1, 3, 6, 12, 24].includes(v), {
     message: "Durée invalide (1, 3, 6, 12 ou 24 mois).",
@@ -419,7 +419,7 @@ export async function recordContributionAction(rawInput: z.infer<typeof contribu
     if (data.year === TREASURY_START_YEAR && data.month < TREASURY_START_MONTH) {
       return {
         success: false,
-        error: "Les cotisations commencent officiellement en décembre 2026.",
+        error: "Les cotisations commencent officiellement en janvier 2027.",
       }
     }
 

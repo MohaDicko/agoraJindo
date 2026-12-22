@@ -1,5 +1,5 @@
-export const TREASURY_START_YEAR = 2026
-export const TREASURY_START_MONTH = 12 // Décembre 2026
+export const TREASURY_START_YEAR = 2027
+export const TREASURY_START_MONTH = 1 // Janvier 2027
 export const ACTIVE_MONTHLY_FEE = 2000 // F CFA
 export const INACTIVE_MONTHLY_FEE = 1000 // F CFA
 
@@ -99,7 +99,7 @@ export function getElapsedContributionMonths(
   const currentMonth = referenceDate.getMonth() + 1
 
   if (currentYear < startYear || (currentYear === startYear && currentMonth < startMonth)) {
-    return [{ year: startYear, month: startMonth, key: `${startYear}-${String(startMonth).padStart(2, "0")}` }]
+    return []
   }
 
   const result: Array<{ year: number; month: number; key: string }> = []

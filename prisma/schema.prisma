@@ -214,8 +214,8 @@ model FamilyMember {
 model TreasurySetting {
   id          String   @id @default("default")
   groupName   String   @default("Agora Jindo")
-  startYear   Int      @default(2026)
-  startMonth  Int      @default(12) // Décembre 2026
+  startYear   Int      @default(2027)
+  startMonth  Int      @default(1) // Janvier 2027
   activeFee   Int      @default(2000) // En activité : 2000 F CFA
   inactiveFee Int      @default(1000) // Sans activité : 1000 F CFA
   currency    String   @default("F CFA")
@@ -226,7 +226,7 @@ model Contribution {
   id            String   @id @default(cuid())
   memberId      String
   year          Int
-  month         Int      // 1 à 12 (début : 12/2026)
+  month         Int      // 1 à 12 (début : 01/2027)
   amount        Int      // Montant en F CFA (2000 ou 1000)
   paymentMethod String   @default("ESPECES") // WAVE, ORANGE_MONEY, FREE_MONEY, ESPECES, VIREMENT, AUTRE
   reference     String?

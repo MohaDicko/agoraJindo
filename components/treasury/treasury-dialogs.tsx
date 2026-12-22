@@ -10,6 +10,7 @@ import {
 import {
   MONTH_NAMES_FR,
   PAYMENT_METHODS,
+  TREASURY_START_MONTH,
   TREASURY_START_YEAR,
   formatFCFA,
 } from "@/lib/treasury-utils"
@@ -70,8 +71,8 @@ export function RecordContributionDialog({
   onOpenChange,
   members,
   defaultMemberId,
-  defaultYear = 2026,
-  defaultMonth = 12,
+  defaultYear = 2027,
+  defaultMonth = 1,
 }: RecordContributionDialogProps) {
   const [memberId, setMemberId] = useState(defaultMemberId || members[0]?.id || "")
   const [year, setYear] = useState(defaultYear)
@@ -89,7 +90,7 @@ export function RecordContributionDialog({
       const targetId = defaultMemberId || members[0]?.id || ""
       setMemberId(targetId)
       setYear(defaultYear)
-      setMonth(defaultYear === TREASURY_START_YEAR ? 12 : defaultMonth)
+      setMonth(defaultYear === TREASURY_START_YEAR ? Math.max(TREASURY_START_MONTH, defaultMonth) : defaultMonth)
       setMonthsCount(1)
       const found = members.find((m) => m.id === targetId)
       if (found) setAmount(found.monthlyFee)
@@ -107,14 +108,16 @@ export function RecordContributionDialog({
   function handleYearChange(yStr: string) {
     const y = Number(yStr)
     setYear(y)
-    if (y === TREASURY_START_YEAR && month < 12) {
-      setMonth(12)
+    if (y === TREASURY_START_YEAR && month < TREASURY_START_MONTH) {
+      setMonth(TREASURY_START_MONTH)
     }
   }
 
   const availableMonths =
     year === TREASURY_START_YEAR
-      ? [{ value: 12, label: "Décembre" }]
+      ? MONTH_NAMES_FR.map((label, idx) => ({ value: idx + 1, label })).filter(
+          (m) => m.value >= TREASURY_START_MONTH
+        )
       : MONTH_NAMES_FR.map((label, idx) => ({ value: idx + 1, label }))
 
   async function handleSubmit(e: React.FormEvent) {
@@ -181,7 +184,7 @@ export function RecordContributionDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {[2026, 2027, 2028, 2029, 2030].map((y) => (
+                  {[2027, 2028, 2029, 2030].map((y) => (
                     <SelectItem key={y} value={String(y)}>
                       {y}
                     </SelectItem>

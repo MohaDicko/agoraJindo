@@ -253,7 +253,7 @@ export default async function DashboardPage() {
                 {formatFCFA(treasuryBalance)}
               </p>
               <p className="text-xs text-blue-100/80 mt-2">
-                Disponible maintenant (depuis décembre 2026)
+                Cotisations à partir de janvier 2027
               </p>
             </div>
 

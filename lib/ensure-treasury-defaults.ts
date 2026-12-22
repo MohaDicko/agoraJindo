@@ -65,6 +65,11 @@ export async function ensureTreasuryDefaults() {
         where: { code: { in: ["MARIAGE", "BAPTEME", "DECES"] } },
         data: { amount: 50000 },
       })
+      // Ensure official start date (Janvier 2027) is synced
+      await prisma.treasurySetting.updateMany({
+        where: { id: "default", startYear: 2026, startMonth: 12 },
+        data: { startYear: 2027, startMonth: 1 },
+      })
       initialized = true
       return
     }
@@ -75,8 +80,8 @@ export async function ensureTreasuryDefaults() {
       create: {
         id: "default",
         groupName: "Agora Jindo",
-        startYear: 2026,
-        startMonth: 12,
+        startYear: 2027,
+        startMonth: 1,
         activeFee: 2000,
         inactiveFee: 1000,
         currency: "F CFA",

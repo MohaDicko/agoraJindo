@@ -17,6 +17,7 @@ import {
   getRoleLabel,
   isTreasuryManager,
   MONTH_SHORT_FR,
+  TREASURY_START_MONTH,
   TREASURY_START_YEAR,
 } from "@/lib/treasury-utils"
 import { TreasuryCharts } from "./treasury-charts"
@@ -417,8 +418,8 @@ export function TreasuryDashboardClient({
   // Current period collection progress
   const latestMonth = elapsedMonths[elapsedMonths.length - 1] || {
     year: TREASURY_START_YEAR,
-    month: 12,
-    key: "2026-12",
+    month: TREASURY_START_MONTH,
+    key: "2027-01",
   }
   const latestMonthCollected = contributions
     .filter((c) => c.year === latestMonth.year && c.month === latestMonth.month)
@@ -509,7 +510,7 @@ export function TreasuryDashboardClient({
               </span>
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/20 border border-white/10 text-xs font-semibold">
                 <Calendar className="h-3.5 w-3.5" />
-                Depuis Décembre 2026
+                À partir de Janvier 2027
               </span>
             </div>
 
@@ -553,7 +554,7 @@ export function TreasuryDashboardClient({
                 <Button
                   size="lg"
                   onClick={() => {
-                    setContribPreset({ year: TREASURY_START_YEAR, month: 12 })
+                    setContribPreset({ year: TREASURY_START_YEAR, month: TREASURY_START_MONTH })
                     setContribDialogOpen(true)
                   }}
                   className="h-13 px-6 rounded-2xl bg-white text-primary hover:bg-white/90 font-black shadow-xl gap-2"
@@ -657,7 +658,7 @@ export function TreasuryDashboardClient({
             <p className="text-xs sm:text-sm text-muted-foreground">
               Statut : <strong className="text-foreground">{getActivityStatusLabel(currentMember.activityStatus)}</strong> (
               <strong className="tabular-nums">{formatFCFA(currentMember.monthlyFee)}/mois</strong>) •{" "}
-              <strong className="tabular-nums">{myPaidMonthsCount}/{elapsedMonths.length}</strong> mois réglés depuis Décembre 2026
+              <strong className="tabular-nums">{myPaidMonthsCount}/{elapsedMonths.length}</strong> mois réglés depuis Janvier 2027
             </p>
           </div>
           <div className="flex items-center gap-4">
@@ -948,7 +949,7 @@ export function TreasuryDashboardClient({
                   Grille des Cotisations — Année {selectedYear}
                 </CardTitle>
                 <CardDescription className="mt-1">
-                  Démarrage officiel en <strong>Décembre 2026</strong>. Vert = Payé, Orange = En attente.
+                  Démarrage officiel en <strong>Janvier 2027</strong>. Vert = Payé, Orange = En attente.
                 </CardDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
@@ -982,7 +983,7 @@ export function TreasuryDashboardClient({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {[2026, 2027, 2028, 2029, 2030].map((y) => (
+                    {[2027, 2028, 2029, 2030].map((y) => (
                       <SelectItem key={y} value={String(y)}>
                         {y}
                       </SelectItem>

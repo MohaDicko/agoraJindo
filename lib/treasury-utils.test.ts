@@ -19,8 +19,8 @@ import {
 
 describe("treasury-utils constants", () => {
   it("defines expected Agora Jindo treasury defaults", () => {
-    expect(TREASURY_START_YEAR).toBe(2026)
-    expect(TREASURY_START_MONTH).toBe(12)
+    expect(TREASURY_START_YEAR).toBe(2027)
+    expect(TREASURY_START_MONTH).toBe(1)
     expect(ACTIVE_MONTHLY_FEE).toBe(2000)
     expect(INACTIVE_MONTHLY_FEE).toBe(1000)
     expect(MONTH_NAMES_FR).toHaveLength(12)
@@ -105,16 +105,16 @@ describe("getMonthLabel", () => {
 })
 
 describe("getMonthsForYear", () => {
-  it("returns empty array before start year (2026)", () => {
-    expect(getMonthsForYear(2025)).toEqual([])
+  it("returns empty array before start year (2027)", () => {
+    expect(getMonthsForYear(2026)).toEqual([])
   })
 
-  it("returns only December [12] for start year 2026", () => {
-    expect(getMonthsForYear(2026)).toEqual([12])
-  })
-
-  it("returns all 12 months for years after 2026", () => {
+  it("returns all 12 months for start year 2027 (starting January)", () => {
     expect(getMonthsForYear(2027)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+  })
+
+  it("returns all 12 months for years after 2027", () => {
+    expect(getMonthsForYear(2028)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
   })
 
   it("supports custom start year and start month", () => {
@@ -123,20 +123,19 @@ describe("getMonthsForYear", () => {
 })
 
 describe("getElapsedContributionMonths", () => {
-  it("returns only December 2026 when reference date is before December 2026", () => {
-    const res = getElapsedContributionMonths(2026, 12, new Date(2026, 5, 15))
-    expect(res).toEqual([{ year: 2026, month: 12, key: "2026-12" }])
+  it("returns empty array when reference date is before January 2027", () => {
+    const res = getElapsedContributionMonths(2027, 1, new Date(2026, 11, 22))
+    expect(res).toEqual([])
   })
 
-  it("returns December 2026 when reference date is in December 2026", () => {
-    const res = getElapsedContributionMonths(2026, 12, new Date(2026, 11, 7))
-    expect(res).toEqual([{ year: 2026, month: 12, key: "2026-12" }])
+  it("returns January 2027 when reference date is in January 2027", () => {
+    const res = getElapsedContributionMonths(2027, 1, new Date(2027, 0, 7))
+    expect(res).toEqual([{ year: 2027, month: 1, key: "2027-01" }])
   })
 
-  it("returns all months from December 2026 through the reference month across years", () => {
-    const res = getElapsedContributionMonths(2026, 12, new Date(2027, 2, 10))
+  it("returns all months from January 2027 through the reference month across years", () => {
+    const res = getElapsedContributionMonths(2027, 1, new Date(2027, 2, 10))
     expect(res).toEqual([
-      { year: 2026, month: 12, key: "2026-12" },
       { year: 2027, month: 1, key: "2027-01" },
       { year: 2027, month: 2, key: "2027-02" },
       { year: 2027, month: 3, key: "2027-03" },
@@ -144,9 +143,9 @@ describe("getElapsedContributionMonths", () => {
   })
 
   it("handles multi-year spans accurately", () => {
-    const res = getElapsedContributionMonths(2026, 12, new Date(2028, 0, 5))
-    expect(res).toHaveLength(14)
-    expect(res[0]).toEqual({ year: 2026, month: 12, key: "2026-12" })
+    const res = getElapsedContributionMonths(2027, 1, new Date(2028, 0, 5))
+    expect(res).toHaveLength(13)
+    expect(res[0]).toEqual({ year: 2027, month: 1, key: "2027-01" })
     expect(res[res.length - 1]).toEqual({ year: 2028, month: 1, key: "2028-01" })
   })
 })

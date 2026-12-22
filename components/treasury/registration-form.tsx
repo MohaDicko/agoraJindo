@@ -117,7 +117,7 @@ export function RegistrationForm({
           </h2>
           <p className="text-muted-foreground leading-relaxed">
             Merci <strong>{firstName} {lastName}</strong>. Votre inscription au groupe{" "}
-            <strong>{groupName}</strong> ({formatFCFA(selectedFee)} / mois à partir de décembre 2026) est bien enregistrée.
+            <strong>{groupName}</strong> ({formatFCFA(selectedFee)} / mois à partir de janvier 2027) est bien enregistrée.
           </p>
         </div>
 
@@ -502,7 +502,7 @@ export function RegistrationForm({
             Récapitulatif de votre cotisation
           </p>
           <p className="text-sm text-foreground mt-0.5">
-            Début en <strong>Décembre 2026</strong> • Statut :{" "}
+            Début en <strong>Janvier 2027</strong> • Statut :{" "}
             <strong>{activityStatus === "ACTIVE" ? "En activité" : "Sans activité"}</strong>
           </p>
         </div>

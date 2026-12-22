@@ -54,9 +54,9 @@ export default async function InscriptionPage() {
               <div className="flex items-start gap-3.5 p-4 rounded-xl bg-white/8 border border-white/10">
                 <Calendar className="h-5 w-5 text-amber-300 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold text-sm">Démarrage : Décembre 2026</p>
+                  <p className="font-semibold text-sm">Démarrage : Janvier 2027</p>
                   <p className="text-xs text-white/75 mt-0.5">
-                    Les cotisations mensuelles commencent officiellement en décembre 2026.
+                    Les cotisations mensuelles commencent officiellement en janvier 2027.
                   </p>
                 </div>
               </div>
