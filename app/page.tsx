@@ -293,25 +293,30 @@ export default async function DashboardPage() {
           </div>
 
           {/* 3 Big Unmistakable Action Buttons */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Link href="/inscription">
-              <Button className="w-full h-14 rounded-xl font-bold text-base gap-2.5 bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-sm">
-                <UserPlus className="h-5 w-5" />
-                S&apos;inscrire (Jeunes)
-              </Button>
-            </Link>
-            <Link href="/tree">
-              <Button className="w-full h-14 rounded-xl font-bold text-base gap-2.5 bg-[#1e3a5f] text-white hover:bg-[#162d4b] shadow-sm">
-                <TreePine className="h-5 w-5 text-amber-300" />
-                Voir l&apos;arbre familial
-              </Button>
-            </Link>
-            <Link href="/caisse">
-              <Button variant="outline" className="w-full h-14 rounded-xl font-bold text-base gap-2.5 border-2">
-                <Wallet className="h-5 w-5 text-primary" />
-                Toute la caisse &amp; Reçus
-              </Button>
-            </Link>
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Link href="/inscription">
+                <Button className="w-full h-14 rounded-xl font-bold text-base gap-2.5 bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-sm">
+                  <UserPlus className="h-5 w-5" />
+                  S&apos;inscrire &amp; rejoindre l&apos;arbre
+                </Button>
+              </Link>
+              <Link href="/tree">
+                <Button className="w-full h-14 rounded-xl font-bold text-base gap-2.5 bg-[#1e3a5f] text-white hover:bg-[#162d4b] shadow-sm">
+                  <TreePine className="h-5 w-5 text-amber-300" />
+                  Voir l&apos;arbre familial
+                </Button>
+              </Link>
+              <Link href="/caisse">
+                <Button variant="outline" className="w-full h-14 rounded-xl font-bold text-base gap-2.5 border-2">
+                  <Wallet className="h-5 w-5 text-primary" />
+                  Toute la caisse &amp; Reçus
+                </Button>
+              </Link>
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground text-center sm:text-left">
+              En vous inscrivant, vous contribuez directement à construire et enrichir l&apos;arbre généalogique d&apos;<strong>Agora Jindo</strong>.
+            </p>
           </div>
         </section>
 

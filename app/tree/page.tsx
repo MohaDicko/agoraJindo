@@ -1,9 +1,12 @@
 import { FamilyTree } from "@/components/tree/family-tree"
 export const dynamic = "force-dynamic"
 import { Header } from "@/components/header"
+import { Button } from "@/components/ui/button"
 import { prisma } from "@/lib/prisma"
 import { Person } from "@/lib/types"
 import { serialize } from "@/lib/utils"
+import { UserPlus } from "lucide-react"
+import Link from "next/link"
 
 export default async function TreePage() {
   const [allPersonsData, initialRootData] = await Promise.all([
@@ -54,6 +57,19 @@ export default async function TreePage() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
+      <div className="bg-amber-500/10 border-b border-amber-500/25 px-4 py-2.5">
+        <div className="container mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+          <p className="text-foreground">
+            Vous n&apos;êtes pas encore dans l&apos;arbre ? <strong>Votre inscription permet de le compléter automatiquement.</strong>
+          </p>
+          <Link href="/inscription" className="shrink-0">
+            <Button size="sm" className="h-8 px-3.5 rounded-lg font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 gap-1.5 w-full sm:w-auto">
+              <UserPlus className="h-3.5 w-3.5" />
+              S&apos;inscrire
+            </Button>
+          </Link>
+        </div>
+      </div>
       <main className="flex-1 overflow-hidden">
         <FamilyTree
           rootPerson={serializedRoot}
