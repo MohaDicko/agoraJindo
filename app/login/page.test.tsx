@@ -27,13 +27,13 @@ vi.mock("@/components/header", () => ({
     Header: () => <div data-testid="header">Header</div>
 }))
 
-vi.mock("lucide-react", () => ({
-    Loader2: () => <div data-testid="loader">Loading...</div>,
-    Lock: () => <div>Lock</div>,
-    Mail: () => <div>Mail</div>,
-    Users: () => <div>Users</div>,
-    TreePine: () => <div>TreePine</div>,
-}))
+vi.mock("lucide-react", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("lucide-react")>()
+    return {
+        ...actual,
+        Loader2: () => <div data-testid="loader">Loading...</div>,
+    }
+})
 
 describe('LoginPage', () => {
     const mockRouterPush = vi.fn()
@@ -50,20 +50,20 @@ describe('LoginPage', () => {
     it('renders the login form correctly', () => {
         render(<LoginPage />)
 
-        expect(screen.getByPlaceholderText("pere.toure@famille.sn")).toBeInTheDocument()
+        expect(screen.getByPlaceholderText("admin@agorajindo.com")).toBeInTheDocument()
         expect(screen.getByPlaceholderText("••••••••")).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: /Ouvrir les Registres/i })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: /Se connecter/i })).toBeInTheDocument()
     })
 
     it('shows validation errors for empty submission', async () => {
         render(<LoginPage />)
 
-        const submitButton = screen.getByRole('button', { name: /Ouvrir les Registres/i })
+        const submitButton = screen.getByRole('button', { name: /Se connecter/i })
         fireEvent.click(submitButton)
 
         await waitFor(() => {
-            expect(screen.getByText(/Veuillez entrer une adresse email valide/i)).toBeInTheDocument()
-            expect(screen.getByText(/Le code d'invitation est requis/i)).toBeInTheDocument()
+            expect(screen.getByText(/Adresse email invalide\./i)).toBeInTheDocument()
+            expect(screen.getByText(/Le code d'accès est requis\./i)).toBeInTheDocument()
         })
     })
 
@@ -73,9 +73,9 @@ describe('LoginPage', () => {
 
         render(<LoginPage />)
 
-        const emailInput = screen.getByPlaceholderText("pere.toure@famille.sn")
+        const emailInput = screen.getByPlaceholderText("admin@agorajindo.com")
         const codeInput = screen.getByPlaceholderText("••••••••")
-        const submitButton = screen.getByRole('button', { name: /Ouvrir les Registres/i })
+        const submitButton = screen.getByRole('button', { name: /Se connecter/i })
 
         fireEvent.change(emailInput, { target: { value: 'mohamed@dicko.com' } })
         fireEvent.change(codeInput, { target: { value: 'DICKO2026' } })
@@ -97,9 +97,9 @@ describe('LoginPage', () => {
 
         render(<LoginPage />)
 
-        const emailInput = screen.getByPlaceholderText("pere.toure@famille.sn")
+        const emailInput = screen.getByPlaceholderText("admin@agorajindo.com")
         const codeInput = screen.getByPlaceholderText("••••••••")
-        const submitButton = screen.getByRole('button', { name: /Ouvrir les Registres/i })
+        const submitButton = screen.getByRole('button', { name: /Se connecter/i })
 
         fireEvent.change(emailInput, { target: { value: 'wrong@example.com' } })
         fireEvent.change(codeInput, { target: { value: 'WRONG' } })

@@ -52,7 +52,8 @@ describe('AddMediaDialog', () => {
         fireEvent.click(screen.getByText(/Ajouter un document/i))
 
         await waitFor(() => {
-            expect(screen.getByText("Ajouter une photo ou un document d'archive pour Jean Dupont.")).toBeInTheDocument()
+            expect(screen.getByText(/Ajoutez une photo ou un document d'archive pour/i)).toBeInTheDocument()
+            expect(screen.getByText(/Jean Dupont/i)).toBeInTheDocument()
         })
     })
 

@@ -34,8 +34,7 @@ describe('PersonCard', () => {
 
     it('renders person name correctly', () => {
         render(<PersonCard person={mockPerson} />)
-        expect(screen.getByText('John')).toBeInTheDocument()
-        expect(screen.getByText('Doe')).toBeInTheDocument()
+        expect(screen.getByText(/John\s+Doe/)).toBeInTheDocument()
     })
 
     it('renders with link if showLink is true (default)', () => {
