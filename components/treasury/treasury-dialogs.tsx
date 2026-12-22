@@ -614,19 +614,7 @@ export function EventRuleDialog({ open, onOpenChange, rule }: EventRuleDialogPro
   const [label, setLabel] = useState("")
   const [amount, setAmount] = useState(25000)
   const [description, setDescription] = useState("")
-  const [allowUnpaidOverride, setAllowUnpaidOverride] = useState(false)
   const [loading, setLoading] = useState(false)
-
-  const selectedBeneficiary =
-    beneficiaryMemberId !== "NONE"
-      ? members.find((m) => m.id === beneficiaryMemberId) || null
-      : null
-  const beneficiaryMissing = selectedBeneficiary?.missingMonthsCount ?? 0
-  const isBeneficiaryLate =
-    selectedBeneficiary !== null &&
-    selectedBeneficiary.monthlyFee > 0 &&
-    selectedBeneficiary.activityStatus !== "EXEMPT" &&
-    beneficiaryMissing > 0
 
   useEffect(() => {
     if (open) {
