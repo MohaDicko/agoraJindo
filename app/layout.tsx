@@ -31,10 +31,21 @@ export const metadata: Metadata = {
     title: "Agora Jindo",
   },
   icons: {
-    icon: [
-      { url: "/agora-jindo-logo.jpg" },
-    ],
+    icon: [{ url: "/agora-jindo-logo.jpg" }],
+    shortcut: "/agora-jindo-logo.jpg",
     apple: "/agora-jindo-logo.jpg",
+  },
+  openGraph: {
+    title: "Agora Jindo — Caisse Familiale & Généalogie",
+    description: "Suivez en temps réel l'état de la caisse, les cotisations, les aides et l'arbre familial.",
+    images: [{ url: "/agora-jindo-logo.jpg", width: 1024, height: 1024, alt: "Logo Agora Jindo" }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Agora Jindo — Caisse Familiale & Généalogie",
+    description: "Suivi transparent des cotisations et arbre généalogique d'Agora Jindo.",
+    images: ["/agora-jindo-logo.jpg"],
   },
 }
 
