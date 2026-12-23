@@ -16,8 +16,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
+import { Calendar } from "@/components/ui/calendar"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { fr } from "date-fns/locale"
 import {
   Briefcase,
+  Calendar as CalendarIcon,
   GraduationCap,
   CheckCircle2,
   Loader2,
@@ -53,6 +57,7 @@ export function RegistrationForm({
   const [personId, setPersonId] = useState<string>("NONE")
   const [gender, setGender] = useState<"MALE" | "FEMALE">("MALE")
   const [birthDate, setBirthDate] = useState("")
+  const [birthCalendarOpen, setBirthCalendarOpen] = useState(false)
   const [birthPlace, setBirthPlace] = useState("")
   const [fatherPersonId, setFatherPersonId] = useState<string>("NONE")
   const [fatherFullName, setFatherFullName] = useState("")
@@ -388,17 +393,69 @@ export function RegistrationForm({
                 <Label htmlFor="birthDate" className="text-xs font-semibold text-muted-foreground">
                   Date de naissance
                 </Label>
-                <Input
-                  id="birthDate"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="JJ/MM/AAAA (ex: 15/06/1995)"
-                  value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
-                  className="h-11 rounded-xl bg-background"
-                />
+                {(() => {
+                  const dmy = birthDate.trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/)
+                  const parsedBirth = dmy
+                    ? new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]))
+                    : undefined
+                  const validParsedBirth =
+                    parsedBirth && !Number.isNaN(parsedBirth.getTime()) ? parsedBirth : undefined
+
+                  return (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="birthDate"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="JJ/MM/AAAA (ex: 15/06/1985)"
+                        value={birthDate}
+                        onChange={(e) => setBirthDate(e.target.value)}
+                        className="h-11 rounded-xl bg-background flex-1"
+                      />
+                      <Popover open={birthCalendarOpen} onOpenChange={setBirthCalendarOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            aria-label="Ouvrir le calendrier de naissance"
+                            className="h-11 px-3.5 rounded-xl bg-background shrink-0 gap-2 font-medium"
+                          >
+                            <CalendarIcon className="h-4 w-4 text-primary" />
+                            <span className="hidden sm:inline text-xs">Calendrier</span>
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="end">
+                          <Calendar
+                            mode="single"
+                            locale={fr}
+                            captionLayout="dropdown"
+                            startMonth={new Date(1900, 0)}
+                            endMonth={new Date()}
+                            defaultMonth={validParsedBirth || new Date(1985, 0)}
+                            selected={validParsedBirth}
+                            disabled={(date) => date > new Date() || date < new Date(1900, 0, 1)}
+                            formatters={{
+                              formatMonthDropdown: (date) =>
+                                date.toLocaleString("fr-FR", { month: "long" }),
+                            }}
+                            onSelect={(date) => {
+                              if (date) {
+                                const dd = String(date.getDate()).padStart(2, "0")
+                                const mm = String(date.getMonth() + 1).padStart(2, "0")
+                                const yyyy = date.getFullYear()
+                                setBirthDate(`${dd}/${mm}/${yyyy}`)
+                                setBirthCalendarOpen(false)
+                              }
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    </div>
+                  )
+                })()}
                 <p className="text-[11px] text-muted-foreground">
-                  Saisissez au format JJ/MM/AAAA ou juste l&apos;année (ex: 1995)
+                  Choisissez facilement l&apos;année (1900–{new Date().getFullYear()}) via le calendrier ou saisissez JJ/MM/AAAA
                 </p>
               </div>
               <div className="space-y-1.5">
