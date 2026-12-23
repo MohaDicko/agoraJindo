@@ -97,7 +97,7 @@ export default async function InscriptionPage() {
                     >
                       <p className="text-xs text-white/75 truncate">{r.label}</p>
                       <p className="text-sm font-semibold tabular-nums text-white mt-0.5">
-                        {formatFCFA(r.amount)}
+                        {r.amount > 0 ? formatFCFA(r.amount) : "Montant à définir"}
                       </p>
                     </div>
                   ))}

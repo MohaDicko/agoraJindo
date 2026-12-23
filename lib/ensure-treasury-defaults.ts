@@ -25,23 +25,9 @@ const DEFAULT_EVENT_RULES = [
   {
     code: "HOSPITALISATION",
     label: "Maladie / Hospitalisation",
-    amount: 30000,
-    description: "Aide médicale d'urgence en cas d'hospitalisation d'un membre.",
+    amount: 0,
+    description: "Aide médicale en cas de maladie ou d'hospitalisation (montant à saisir selon le cas).",
     icon: "Stethoscope",
-  },
-  {
-    code: "NAISSANCE",
-    label: "Naissance",
-    amount: 20000,
-    description: "Cadeau de bienvenue pour un nouveau-né dans la famille.",
-    icon: "Sparkles",
-  },
-  {
-    code: "AUTRE",
-    label: "Autre événement",
-    amount: 15000,
-    description: "Soutien exceptionnel validé par le bureau familial.",
-    icon: "Gift",
   },
 ]
 
@@ -64,6 +50,18 @@ export async function ensureTreasuryDefaults() {
       await prisma.eventBenefitRule.updateMany({
         where: { code: { in: ["MARIAGE", "BAPTEME", "DECES"] } },
         data: { amount: 50000 },
+      })
+      // Reset old default 30 000 on HOSPITALISATION to 0 (montant à saisir)
+      await prisma.eventBenefitRule.updateMany({
+        where: { code: "HOSPITALISATION", amount: 30000 },
+        data: {
+          amount: 0,
+          description: "Aide médicale en cas de maladie ou d'hospitalisation (montant à saisir selon le cas).",
+        },
+      })
+      // Remove deprecated rules (NAISSANCE, AUTRE)
+      await prisma.eventBenefitRule.deleteMany({
+        where: { code: { in: ["NAISSANCE", "AUTRE"] } },
       })
       // Ensure official start date (Janvier 2027) is synced
       await prisma.treasurySetting.updateMany({

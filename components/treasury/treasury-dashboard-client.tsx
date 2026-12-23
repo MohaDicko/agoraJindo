@@ -1218,10 +1218,10 @@ export function TreasuryDashboardClient({
                         </div>
                         <div className="pt-3 border-t border-border/50 flex items-baseline justify-between">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Montant arrêté
+                            {rule.amount > 0 ? "Montant arrêté" : "Montant"}
                           </span>
                           <span className="text-xl font-serif font-black text-primary tabular-nums">
-                            {formatFCFA(rule.amount)}
+                            {rule.amount > 0 ? formatFCFA(rule.amount) : "À saisir"}
                           </span>
                         </div>
                       </div>

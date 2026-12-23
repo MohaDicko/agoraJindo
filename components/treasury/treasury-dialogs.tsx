@@ -345,7 +345,9 @@ export function RecordEventDialog({
   const [title, setTitle] = useState("")
   const [beneficiaryMemberId, setBeneficiaryMemberId] = useState("NONE")
   const [beneficiaryName, setBeneficiaryName] = useState("")
-  const [amount, setAmount] = useState(activeRules[0]?.amount || 25000)
+  const [amount, setAmount] = useState<string>(
+    activeRules[0]?.amount ? String(activeRules[0].amount) : ""
+  )
   const [eventDate, setEventDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [paymentMethod, setPaymentMethod] = useState<"WAVE" | "ORANGE_MONEY" | "FREE_MONEY" | "ESPECES" | "VIREMENT" | "AUTRE">("WAVE")
   const [reference, setReference] = useState("")
@@ -369,7 +371,9 @@ export function RecordEventDialog({
     const found = rules.find((r) => r.id === id)
     if (found) {
       setEventType(found.label)
-      setAmount(found.amount)
+      setAmount(found.amount > 0 ? String(found.amount) : "")
+    } else if (id === "CUSTOM") {
+      setAmount("")
     }
   }
 
@@ -394,7 +398,7 @@ export function RecordEventDialog({
         eventType,
         beneficiaryMemberId: beneficiaryMemberId === "NONE" ? null : beneficiaryMemberId,
         beneficiaryName,
-        amount,
+        amount: Number(amount),
         eventDate,
         paymentMethod,
         reference,
@@ -440,7 +444,7 @@ export function RecordEventDialog({
               <SelectContent>
                 {activeRules.map((r) => (
                   <SelectItem key={r.id} value={r.id}>
-                    {r.label} — {formatFCFA(r.amount)}
+                    {r.label} — {r.amount > 0 ? formatFCFA(r.amount) : "Montant à saisir"}
                   </SelectItem>
                 ))}
                 <SelectItem value="CUSTOM">Autre événement personnalisé</SelectItem>
@@ -515,8 +519,9 @@ export function RecordEventDialog({
                 min={100}
                 step={500}
                 required
+                placeholder="Saisir le montant (ex : 30000)"
                 value={amount}
-                onChange={(e) => setAmount(Number(e.target.value))}
+                onChange={(e) => setAmount(e.target.value)}
                 className="h-11 rounded-xl font-bold tabular-nums"
               />
             </div>

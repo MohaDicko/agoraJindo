@@ -27,23 +27,9 @@ const DEFAULT_EVENT_RULES = [
   {
     code: "HOSPITALISATION",
     label: "Maladie / Hospitalisation",
-    amount: 30000,
-    description: "Aide médicale d'urgence en cas d'hospitalisation d'un membre.",
+    amount: 0,
+    description: "Aide médicale en cas de maladie ou d'hospitalisation (montant à saisir selon le cas).",
     icon: "Stethoscope",
-  },
-  {
-    code: "NAISSANCE",
-    label: "Naissance",
-    amount: 20000,
-    description: "Cadeau de bienvenue pour un nouveau-né dans la famille.",
-    icon: "Sparkles",
-  },
-  {
-    code: "AUTRE",
-    label: "Autre événement",
-    amount: 15000,
-    description: "Soutien exceptionnel validé par le bureau familial.",
-    icon: "Gift",
   },
 ]
 
