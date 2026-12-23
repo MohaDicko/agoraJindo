@@ -1,6 +1,6 @@
 
 import { describe, it, expect } from 'vitest'
-import { calculateAge, formatDateFr } from './genealogy-utils'
+import { calculateAge, formatBirthdayDayMonth, formatDateFr } from './genealogy-utils'
 import { Person } from './types'
 
 describe('genealogy-utils', () => {
@@ -54,6 +54,19 @@ describe('genealogy-utils', () => {
 
         it('should return empty string for null date', () => {
             expect(formatDateFr(null)).toBe("")
+        })
+    })
+
+    describe('formatBirthdayDayMonth', () => {
+        it('should format day and month without exposing birth year', () => {
+            const res = formatBirthdayDayMonth(new Date('1990-01-19T12:00:00Z'))
+            expect(res).toMatch(/janvier|January/i)
+            expect(res).not.toContain('1990')
+        })
+
+        it('should return empty string for null or undefined', () => {
+            expect(formatBirthdayDayMonth(null)).toBe("")
+            expect(formatBirthdayDayMonth(undefined)).toBe("")
         })
     })
 })

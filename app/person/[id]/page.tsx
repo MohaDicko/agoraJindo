@@ -5,7 +5,9 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { PersonCard } from "@/components/person-card"
-import { formatDateFr, calculateRelationshipPath, calculateAge } from "@/lib/genealogy-utils"
+import { formatDateFr, formatBirthdayDayMonth, calculateRelationshipPath, calculateAge } from "@/lib/genealogy-utils"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/lib/auth-options"
 import { LifeEventTimeline } from "@/components/life-event-timeline"
 import { AddLifeEventDialog } from "@/components/add-life-event-dialog"
 import { EditPersonDialog } from "@/components/edit-person-dialog"
@@ -23,7 +25,8 @@ export const dynamic = "force-dynamic"
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   // Fetch real data with relations - Optimized fetching
-  const [allPersonsSummary, person] = await Promise.all([
+  const [session, allPersonsSummary, person] = await Promise.all([
+    getServerSession(authOptions),
     prisma.person.findMany({
       select: { id: true, firstName: true, lastName: true, fatherId: true, motherId: true, spouseId: true, gender: true }
     }),
@@ -42,9 +45,14 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     })
   ])
 
+  const isAdmin = session?.user?.role === "ADMIN"
+
   if (!person) {
     notFound()
   }
+
+  const maskPerson = <T extends { birthDate?: Date | null }>(p: T): T =>
+    isAdmin ? p : { ...p, birthDate: null }
 
   // Calculate relationship with root (Marie TOURE by default for demo)
   const personsMap = new Map(allPersonsSummary.map(p => [p.id, p as unknown as Person]))
@@ -233,8 +241,16 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                     <Baby className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Naissance</p>
-                    <p className="text-lg font-bold">{person.birthDate ? formatDateFr(person.birthDate) : "Inconnu"}</p>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                      {isAdmin ? "Naissance" : "Anniversaire"}
+                    </p>
+                    <p className="text-lg font-bold">
+                      {person.birthDate
+                        ? isAdmin
+                          ? formatDateFr(person.birthDate)
+                          : formatBirthdayDayMonth(person.birthDate)
+                        : "Inconnu"}
+                    </p>
                     <p className="text-sm text-muted-foreground font-medium">{person.birthPlace}</p>
                   </div>
                 </div>
@@ -252,21 +268,23 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   </div>
                 )}
 
-                <div className="flex items-start gap-4">
-                  <div className="h-12 w-12 rounded-2xl bg-white dark:bg-card shadow-md flex items-center justify-center shrink-0">
-                    <Clock className="h-6 w-6 text-accent" />
+                {isAdmin && (
+                  <div className="flex items-start gap-4">
+                    <div className="h-12 w-12 rounded-2xl bg-white dark:bg-card shadow-md flex items-center justify-center shrink-0">
+                      <Clock className="h-6 w-6 text-accent" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Temps de Vie</p>
+                      <p className="text-lg font-bold">
+                        {person.birthDate ? (
+                          <>
+                            {calculateAge(person.birthDate, person.deathDate)} <span className="text-sm font-medium">ans d&apos;héritage</span>
+                          </>
+                        ) : "N/A"}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Temps de Vie</p>
-                    <p className="text-lg font-bold">
-                      {person.birthDate ? (
-                        <>
-                          {calculateAge(person.birthDate, person.deathDate)} <span className="text-sm font-medium">ans d&apos;héritage</span>
-                        </>
-                      ) : "N/A"}
-                    </p>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -282,8 +300,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 <div className="space-y-4">
                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Ascendance</p>
                   <div className="grid gap-4">
-                    {person.father && <PersonCard person={person.father as any} variant="compact" />}
-                    {person.mother && <PersonCard person={person.mother as any} variant="compact" />}
+                    {person.father && <PersonCard person={maskPerson(person.father) as any} variant="compact" />}
+                    {person.mother && <PersonCard person={maskPerson(person.mother) as any} variant="compact" />}
                   </div>
                 </div>
               )}
@@ -294,7 +312,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Alliances</p>
                   <div className="grid gap-4">
                     {spouses.map(spouse => (
-                      <PersonCard key={spouse.id} person={spouse as any} variant="compact" />
+                      <PersonCard key={spouse.id} person={maskPerson(spouse) as any} variant="compact" />
                     ))}
                   </div>
                 </div>
@@ -306,7 +324,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Descendance</p>
                   <div className="grid gap-4">
                     {children.map(child => (
-                      <PersonCard key={child.id} person={child as any} variant="compact" />
+                      <PersonCard key={child.id} person={maskPerson(child) as any} variant="compact" />
                     ))}
                   </div>
                 </div>

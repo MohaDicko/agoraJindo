@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic"
 import { PersonCard } from "@/components/person-card"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { calculateAge, getAncestors } from "@/lib/genealogy-utils"
+import { calculateAge, formatBirthdayDayMonth, getAncestors } from "@/lib/genealogy-utils"
 import {
   Users,
   TreePine,
@@ -27,11 +27,14 @@ import { Person } from "@/lib/types"
 import { cn, serialize } from "@/lib/utils"
 import { DashboardCharts } from "@/components/dashboard-charts"
 import { FamilyMapWrapper } from "@/components/family-map-wrapper"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/lib/auth-options"
 
 export default async function DashboardPage() {
   await ensureTreasuryDefaults()
 
   const [
+    session,
     totalMembers,
     rootPersonData,
     recentlyAddedData,
@@ -45,6 +48,7 @@ export default async function DashboardPage() {
     recentEvents,
     activeMembersWithBirthday,
   ] = await Promise.all([
+    getServerSession(authOptions),
     prisma.person.count(),
     prisma.person.findFirst({
       orderBy: { createdAt: "asc" },
@@ -141,8 +145,16 @@ export default async function DashboardPage() {
     )
   }
 
+  const isAdmin = session?.user?.role === "ADMIN"
   const persons = allPersonsSummary as unknown as Person[]
-  const recentlyAdded = recentlyAddedData as unknown as Person[]
+  const recentlyAdded = recentlyAddedData.map((p) => ({
+    ...p,
+    birthDate: isAdmin ? p.birthDate : null,
+  })) as unknown as Person[]
+  const publicPersons = persons.map((p) => ({
+    ...p,
+    birthDate: isAdmin ? p.birthDate : null,
+  })) as unknown as Person[]
   const rootPerson = (rootPersonData || persons[0]) as unknown as Person
   const family = familyData
 
@@ -174,6 +186,7 @@ export default async function DashboardPage() {
         lastName: p.lastName,
         href: `/person/${p.id}`,
         daysUntil,
+        birthdayLabel: formatBirthdayDayMonth(birth),
       }
     })
 
@@ -191,6 +204,7 @@ export default async function DashboardPage() {
         lastName: m.lastName || nameParts.slice(1).join(" "),
         href: m.personId ? `/person/${m.personId}` : "/caisse",
         daysUntil,
+        birthdayLabel: formatBirthdayDayMonth(birth),
       }
     })
 
@@ -209,6 +223,7 @@ export default async function DashboardPage() {
       person: { id: b.id, firstName: b.firstName, lastName: b.lastName },
       href: b.href,
       daysUntil: b.daysUntil,
+      birthdayLabel: b.birthdayLabel,
     }))
 
   return (
@@ -430,7 +445,11 @@ export default async function DashboardPage() {
             },
             {
               label: "Doyen de la famille",
-              value: oldestLiving ? `${calculateAge(oldestLiving.birthDate, null)} ans` : "-",
+              value: oldestLiving
+                ? isAdmin
+                  ? `${calculateAge(oldestLiving.birthDate, null)} ans`
+                  : oldestLiving.firstName
+                : "-",
               Icon: Award,
               iconBg: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
             },
@@ -499,7 +518,7 @@ export default async function DashboardPage() {
             <CardContent className="p-5">
               {upcomingBirthdays.length > 0 ? (
                 <div className="space-y-3">
-                  {upcomingBirthdays.map(({ person, href, daysUntil }) => (
+                  {upcomingBirthdays.map(({ person, href, daysUntil, birthdayLabel }) => (
                     <Link
                       key={person.id}
                       href={href}
@@ -519,6 +538,7 @@ export default async function DashboardPage() {
                               daysUntil === 0 ? "bg-rose-500 animate-pulse" : "bg-amber-500"
                             )}
                           />
+                          {birthdayLabel} •{" "}
                           {daysUntil === 0 ? "Joyeux anniversaire aujourd'hui !" : `Dans ${daysUntil} jour${daysUntil > 1 ? "s" : ""}`}
                         </p>
                       </div>
@@ -584,24 +604,26 @@ export default async function DashboardPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-border bg-card p-3 shadow-sm overflow-hidden">
-            <FamilyMapWrapper persons={serialize(persons) as any[]} />
+            <FamilyMapWrapper persons={serialize(publicPersons) as any[]} />
           </div>
         </section>
 
-        {/* Demographic Analytics */}
-        <section className="space-y-4 pb-8">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold text-foreground">
-              Statistiques démographiques
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Répartition des âges et générations de la famille
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-5 md:p-8 shadow-sm">
-            <DashboardCharts persons={serialize(persons) as any} />
-          </div>
-        </section>
+        {/* Demographic Analytics (Admin only — hides birth decades from visitors) */}
+        {isAdmin && (
+          <section className="space-y-4 pb-8">
+            <div>
+              <h2 className="font-serif text-2xl font-semibold text-foreground">
+                Statistiques démographiques
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Répartition des âges et générations de la famille
+              </p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-5 md:p-8 shadow-sm">
+              <DashboardCharts persons={serialize(persons) as any} />
+            </div>
+          </section>
+        )}
       </main>
 
       <footer className="py-8 border-t border-border bg-card/50">

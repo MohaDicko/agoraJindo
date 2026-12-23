@@ -7,25 +7,34 @@ import { Users, Plus } from "lucide-react"
 import Link from "next/link"
 import { MembersList } from "@/components/members-list"
 import { serialize } from "@/lib/utils"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/lib/auth-options"
 
 export default async function MembersPage() {
-  const allPersonsData = await prisma.person.findMany({
-    orderBy: { lastName: 'asc' },
-    select: {
-      id: true,
-      firstName: true,
-      lastName: true,
-      birthDate: true,
-      deathDate: true,
-      photoUrl: true,
-      gender: true,
-      occupation: true,
-      birthPlace: true,
-      birthName: true
-    }
-  })
+  const [session, allPersonsData] = await Promise.all([
+    getServerSession(authOptions),
+    prisma.person.findMany({
+      orderBy: { lastName: 'asc' },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        birthDate: true,
+        deathDate: true,
+        photoUrl: true,
+        gender: true,
+        occupation: true,
+        birthPlace: true,
+        birthName: true
+      }
+    }),
+  ])
 
-  const persons = allPersonsData as unknown as Person[]
+  const isAdmin = session?.user?.role === "ADMIN"
+  const persons = allPersonsData.map((p) => ({
+    ...p,
+    birthDate: isAdmin ? p.birthDate : null,
+  })) as unknown as Person[]
 
   // Group by status
   const livingMembers = persons.filter((p) => !p.deathDate)

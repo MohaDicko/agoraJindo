@@ -7,9 +7,12 @@ import { Person } from "@/lib/types"
 import { serialize } from "@/lib/utils"
 import { UserPlus } from "lucide-react"
 import Link from "next/link"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/lib/auth-options"
 
 export default async function TreePage() {
-  const [allPersonsData, initialRootData] = await Promise.all([
+  const [session, allPersonsData, initialRootData] = await Promise.all([
+    getServerSession(authOptions),
     prisma.person.findMany({
       select: {
         id: true,
@@ -29,13 +32,20 @@ export default async function TreePage() {
     }),
   ])
 
+  const isAdmin = session?.user?.role === "ADMIN"
+
   let rootPersonData = initialRootData
   if (!rootPersonData && allPersonsData.length > 0) {
     rootPersonData = allPersonsData[0] as unknown as typeof initialRootData
   }
 
-  const persons = allPersonsData as unknown as Person[]
-  const rootPerson = rootPersonData as unknown as Person
+  const persons = allPersonsData.map((p) => ({
+    ...p,
+    birthDate: isAdmin ? p.birthDate : null,
+  })) as unknown as Person[]
+  const rootPerson = (rootPersonData
+    ? { ...rootPersonData, birthDate: isAdmin ? rootPersonData.birthDate : null }
+    : null) as unknown as Person
 
   const serializedRoot = serialize(rootPerson)
   const serializedPersons = serialize(persons)

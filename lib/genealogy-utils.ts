@@ -362,6 +362,18 @@ export function formatDateFr(date: Date | string | null | undefined): string {
 }
 
 /**
+ * Formate uniquement le jour et le mois d'un anniversaire (sans révéler l'année de naissance)
+ */
+export function formatBirthdayDayMonth(date: Date | string | null | undefined): string {
+  if (!date) return ""
+
+  return new Date(date).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+  })
+}
+
+/**
  * Obtient le nom complet d'une personne
  */
 export function getFullName(person: Person): string {
