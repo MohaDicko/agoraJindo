@@ -10,9 +10,23 @@ import {
   INACTIVE_MONTHLY_FEE,
   TREASURY_START_MONTH,
   TREASURY_START_YEAR,
-  getElapsedContributionMonths,
+  getMemberElapsedContributionMonths,
   isTreasuryManager,
 } from "@/lib/treasury-utils"
+
+const registrationThrottle = new Map<string, { count: number; resetAt: number }>()
+
+function checkRegistrationThrottle(key: string): boolean {
+  const now = Date.now()
+  const entry = registrationThrottle.get(key)
+  if (!entry || now > entry.resetAt) {
+    registrationThrottle.set(key, { count: 1, resetAt: now + 60_000 })
+    return true
+  }
+  if (entry.count >= 5) return false
+  entry.count += 1
+  return true
+}
 
 const registerSchema = z.object({
   firstName: z.string().trim().min(2, "Le prénom doit contenir au moins 2 caractères."),
@@ -98,6 +112,31 @@ export async function registerFamilyMemberAction(rawInput: z.infer<typeof regist
     }
 
     const data = parsed.data
+    if (!checkRegistrationThrottle(data.email)) {
+      return {
+        success: false,
+        error: "Trop de tentatives. Veuillez patienter une minute avant de réessayer.",
+      }
+    }
+
+    const linkedPersonIds = [
+      data.personId,
+      data.fatherPersonId,
+      data.motherPersonId,
+      data.spousePersonId,
+    ].filter((id): id is string => Boolean(id && id.trim()))
+
+    if (linkedPersonIds.length > 0) {
+      const uniqueIds = Array.from(new Set(linkedPersonIds))
+      const foundCount = await prisma.person.count({ where: { id: { in: uniqueIds } } })
+      if (foundCount !== uniqueIds.length) {
+        return {
+          success: false,
+          error: "Un des membres familiaux sélectionnés (parent/conjoint/fiche) est introuvable.",
+        }
+      }
+    }
+
     const fullName = `${data.firstName} ${data.lastName}`.trim()
 
     let family = await prisma.family.findFirst()
@@ -243,8 +282,12 @@ export async function reviewMemberRegistrationAction(rawInput: z.infer<typeof re
       return { success: true, message: "Demande d'inscription refusée et supprimée." }
     }
 
+    const settings = await prisma.treasurySetting.findUnique({ where: { id: "default" } })
     const nextActivity = input.activityStatus ?? (member.activityStatus as "ACTIVE" | "INACTIVE")
-    const monthlyFee = nextActivity === "ACTIVE" ? ACTIVE_MONTHLY_FEE : INACTIVE_MONTHLY_FEE
+    const monthlyFee =
+      nextActivity === "ACTIVE"
+        ? settings?.activeFee ?? ACTIVE_MONTHLY_FEE
+        : settings?.inactiveFee ?? INACTIVE_MONTHLY_FEE
     const nextRole =
       session.user.role === "ADMIN" && input.role ? input.role : "MEMBER"
 
@@ -263,15 +306,27 @@ export async function reviewMemberRegistrationAction(rawInput: z.infer<typeof re
           const fParts = member.fatherFullName.trim().split(/\s+/)
           const fFirst = fParts[0] || member.fatherFullName
           const fLast = fParts.length > 1 ? fParts.slice(1).join(" ") : lastName
-          const createdFather = await tx.person.create({
-            data: {
-              firstName: fFirst,
-              lastName: fLast,
+          const existingFather = await tx.person.findFirst({
+            where: {
+              firstName: { equals: fFirst, mode: "insensitive" },
+              lastName: { equals: fLast, mode: "insensitive" },
               gender: "MALE",
-              createdById: session.user.id,
             },
+            select: { id: true },
           })
-          resolvedFatherId = createdFather.id
+          if (existingFather) {
+            resolvedFatherId = existingFather.id
+          } else {
+            const createdFather = await tx.person.create({
+              data: {
+                firstName: fFirst,
+                lastName: fLast,
+                gender: "MALE",
+                createdById: session.user.id,
+              },
+            })
+            resolvedFatherId = createdFather.id
+          }
         }
 
         let resolvedMotherId = member.motherPersonId || null
@@ -279,21 +334,33 @@ export async function reviewMemberRegistrationAction(rawInput: z.infer<typeof re
           const mParts = member.motherFullName.trim().split(/\s+/)
           const mFirst = mParts[0] || member.motherFullName
           const mLast = mParts.length > 1 ? mParts.slice(1).join(" ") : lastName
-          const createdMother = await tx.person.create({
-            data: {
-              firstName: mFirst,
-              lastName: mLast,
+          const existingMother = await tx.person.findFirst({
+            where: {
+              firstName: { equals: mFirst, mode: "insensitive" },
+              lastName: { equals: mLast, mode: "insensitive" },
               gender: "FEMALE",
-              spouseId: resolvedFatherId,
-              createdById: session.user.id,
             },
+            select: { id: true },
           })
-          resolvedMotherId = createdMother.id
-          if (resolvedFatherId) {
-            await tx.person.updateMany({
-              where: { id: resolvedFatherId, spouseId: null },
-              data: { spouseId: resolvedMotherId },
+          if (existingMother) {
+            resolvedMotherId = existingMother.id
+          } else {
+            const createdMother = await tx.person.create({
+              data: {
+                firstName: mFirst,
+                lastName: mLast,
+                gender: "FEMALE",
+                spouseId: resolvedFatherId,
+                createdById: session.user.id,
+              },
             })
+            resolvedMotherId = createdMother.id
+            if (resolvedFatherId) {
+              await tx.person.updateMany({
+                where: { id: resolvedFatherId, spouseId: null },
+                data: { spouseId: resolvedMotherId },
+              })
+            }
           }
         }
 
@@ -428,6 +495,18 @@ export async function recordContributionAction(rawInput: z.infer<typeof contribu
       return {
         success: false,
         error: "Ce membre est introuvable ou n'est pas encore actif.",
+      }
+    }
+    if (member.activityStatus === "EXEMPT" || member.monthlyFee <= 0) {
+      return {
+        success: false,
+        error: "Ce membre est exempté de cotisation (Parent / Aîné).",
+      }
+    }
+    if (data.amount !== member.monthlyFee) {
+      return {
+        success: false,
+        error: `Le montant mensuel attendu pour ce membre est de ${member.monthlyFee.toLocaleString("fr-FR")} F CFA.`,
       }
     }
 
@@ -566,14 +645,32 @@ export async function recordFamilyEventAction(rawInput: z.infer<typeof familyEve
       return { success: false, error: "La date de l'événement est invalide." }
     }
 
-    // Eligibility check: contributor must be up-to-date to receive a family benefit
+    // Verify sufficient treasury balance before disbursement
+    const [inAgg, outAgg, settings] = await Promise.all([
+      prisma.contribution.aggregate({ _sum: { amount: true } }),
+      prisma.familyEvent.aggregate({ _sum: { amount: true } }),
+      prisma.treasurySetting.findUnique({ where: { id: "default" } }),
+    ])
+    const currentBalance = (inAgg._sum.amount ?? 0) - (outAgg._sum.amount ?? 0)
+    if (data.amount > currentBalance) {
+      return {
+        success: false,
+        error: `Solde insuffisant en caisse (${currentBalance.toLocaleString("fr-FR")} F CFA disponibles pour ${data.amount.toLocaleString("fr-FR")} F CFA demandés).`,
+      }
+    }
+
+    // Eligibility check: contributor must be up-to-date since joining (max(start, validatedAt))
     if (data.beneficiaryMemberId && !data.allowUnpaidOverride) {
       const benefMember = await prisma.familyMember.findUnique({
         where: { id: data.beneficiaryMemberId },
         include: { contributions: { select: { year: true, month: true } } },
       })
       if (benefMember && benefMember.monthlyFee > 0 && benefMember.activityStatus !== "EXEMPT") {
-        const elapsed = getElapsedContributionMonths(TREASURY_START_YEAR, TREASURY_START_MONTH)
+        const elapsed = getMemberElapsedContributionMonths(
+          settings?.startYear ?? TREASURY_START_YEAR,
+          settings?.startMonth ?? TREASURY_START_MONTH,
+          benefMember.validatedAt || benefMember.joinedAt
+        )
         const paidKeys = new Set(
           benefMember.contributions.map((c) => `${c.year}-${String(c.month).padStart(2, "0")}`)
         )

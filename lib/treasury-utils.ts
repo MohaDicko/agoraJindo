@@ -116,3 +116,32 @@ export function getElapsedContributionMonths(
   }
   return result
 }
+
+/**
+ * Computes the elapsed contribution months specifically for a member,
+ * starting at max(officialStart, memberEffectiveDate).
+ * Prevents members who join later from inheriting arrears from before they joined.
+ */
+export function getMemberElapsedContributionMonths(
+  startYear = TREASURY_START_YEAR,
+  startMonth = TREASURY_START_MONTH,
+  memberEffectiveDate?: Date | string | null,
+  referenceDate = new Date()
+): Array<{ year: number; month: number; key: string }> {
+  let effYear = startYear
+  let effMonth = startMonth
+
+  if (memberEffectiveDate) {
+    const parsed = memberEffectiveDate instanceof Date ? memberEffectiveDate : new Date(memberEffectiveDate)
+    if (!Number.isNaN(parsed.getTime())) {
+      const mYear = parsed.getFullYear()
+      const mMonth = parsed.getMonth() + 1
+      if (mYear > effYear || (mYear === effYear && mMonth > effMonth)) {
+        effYear = mYear
+        effMonth = mMonth
+      }
+    }
+  }
+
+  return getElapsedContributionMonths(effYear, effMonth, referenceDate)
+}

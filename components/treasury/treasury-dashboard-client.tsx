@@ -11,6 +11,7 @@ import {
 import {
   formatFCFA,
   getActivityStatusLabel,
+  getMemberElapsedContributionMonths,
   getMonthLabel,
   getMonthsForYear,
   getPaymentMethodMeta,
@@ -402,8 +403,13 @@ export function TreasuryDashboardClient({
 
   const memberOptions = cotisantMembers.map((m) => {
     const memberPaid = paidLookup.get(m.id)
+    const memberElapsed = getMemberElapsedContributionMonths(
+      TREASURY_START_YEAR,
+      TREASURY_START_MONTH,
+      m.validatedAt || m.joinedAt
+    )
     const paidCount = memberPaid
-      ? elapsedMonths.filter((em) => memberPaid.has(em.key)).length
+      ? memberElapsed.filter((em) => memberPaid.has(em.key)).length
       : 0
     return {
       id: m.id,
@@ -411,7 +417,7 @@ export function TreasuryDashboardClient({
       email: m.email,
       activityStatus: m.activityStatus,
       monthlyFee: m.monthlyFee,
-      missingMonthsCount: Math.max(0, elapsedMonths.length - paidCount),
+      missingMonthsCount: Math.max(0, memberElapsed.length - paidCount),
     }
   })
 
@@ -434,12 +440,20 @@ export function TreasuryDashboardClient({
     () => (currentMemberId ? members.find((m) => m.id === currentMemberId) || null : null),
     [currentMemberId, members]
   )
+  const myElapsedMonths = useMemo(() => {
+    if (!currentMember) return elapsedMonths
+    return getMemberElapsedContributionMonths(
+      TREASURY_START_YEAR,
+      TREASURY_START_MONTH,
+      currentMember.validatedAt || currentMember.joinedAt
+    )
+  }, [currentMember, elapsedMonths])
   const myPaidMap = currentMember ? paidLookup.get(currentMember.id) : undefined
   const myPaidMonthsCount = useMemo(() => {
     if (!currentMember || !myPaidMap) return 0
-    return elapsedMonths.filter((m) => myPaidMap.has(m.key)).length
-  }, [currentMember, myPaidMap, elapsedMonths])
-  const myMissingMonthsCount = Math.max(0, elapsedMonths.length - myPaidMonthsCount)
+    return myElapsedMonths.filter((m) => myPaidMap.has(m.key)).length
+  }, [currentMember, myPaidMap, myElapsedMonths])
+  const myMissingMonthsCount = Math.max(0, myElapsedMonths.length - myPaidMonthsCount)
   const myTotalPaid = useMemo(() => {
     if (!currentMember) return 0
     return contributions
@@ -658,7 +672,7 @@ export function TreasuryDashboardClient({
             <p className="text-xs sm:text-sm text-muted-foreground">
               Statut : <strong className="text-foreground">{getActivityStatusLabel(currentMember.activityStatus)}</strong> (
               <strong className="tabular-nums">{formatFCFA(currentMember.monthlyFee)}/mois</strong>) •{" "}
-              <strong className="tabular-nums">{myPaidMonthsCount}/{elapsedMonths.length}</strong> mois réglés depuis Janvier 2027
+              <strong className="tabular-nums">{myPaidMonthsCount}/{myElapsedMonths.length}</strong> mois réglés depuis Janvier 2027
             </p>
           </div>
           <div className="flex items-center gap-4">

@@ -38,10 +38,15 @@ vi.mock("@/lib/prisma", () => ({
       findMany: vi.fn(),
       create: vi.fn(),
       delete: vi.fn(),
+      aggregate: vi.fn().mockResolvedValue({ _sum: { amount: 200000 } }),
     },
     familyEvent: {
       create: vi.fn(),
       delete: vi.fn(),
+      aggregate: vi.fn().mockResolvedValue({ _sum: { amount: 0 } }),
+    },
+    treasurySetting: {
+      findUnique: vi.fn().mockResolvedValue({ startYear: 2027, startMonth: 1 }),
     },
     eventBenefitRule: {
       update: vi.fn(),
@@ -238,6 +243,8 @@ describe("Business Logic — Cotisations & Éligibilité", () => {
       id: "mem-late",
       activityStatus: "ACTIVE",
       monthlyFee: 2000,
+      joinedAt: new Date("2027-01-01T00:00:00Z"),
+      validatedAt: new Date("2027-01-01T00:00:00Z"),
       contributions: [{ year: 2027, month: 1 }], // Feb & Mar missing
     })
 
@@ -290,5 +297,116 @@ describe("Business Logic — Cotisations & Éligibilité", () => {
     expect(prisma.familyEvent.create).toHaveBeenCalledTimes(1)
 
     vi.useRealTimers()
+  })
+
+  it("blocks disbursement when treasury balance is insufficient", async () => {
+    ;(prisma.contribution.aggregate as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      _sum: { amount: 30000 },
+    })
+    ;(prisma.familyEvent.aggregate as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      _sum: { amount: 0 },
+    })
+
+    const res = await recordFamilyEventAction({
+      title: "Mariage Ali",
+      eventType: "MARIAGE",
+      beneficiaryName: "Ali Dicko",
+      amount: 50000,
+      eventDate: "2027-03-15",
+      paymentMethod: "WAVE",
+      reference: "",
+      description: "",
+      allowUnpaidOverride: true,
+    })
+
+    expect(res.success).toBe(false)
+    expect(res.error).toMatch(/Solde insuffisant/i)
+    expect(prisma.familyEvent.create).not.toHaveBeenCalled()
+  })
+
+  it("computes arrears from member validatedAt so new joiners are not penalized for earlier months", async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2027-04-10T12:00:00Z"))
+
+    ;(prisma.familyMember.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      id: "mem-new",
+      activityStatus: "ACTIVE",
+      monthlyFee: 2000,
+      joinedAt: new Date("2027-03-05T00:00:00Z"),
+      validatedAt: new Date("2027-03-05T00:00:00Z"),
+      contributions: [
+        { year: 2027, month: 3 },
+        { year: 2027, month: 4 },
+      ],
+    })
+    ;(prisma.familyEvent.create as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "ev-2" })
+
+    const res = await recordFamilyEventAction({
+      title: "Baptême",
+      eventType: "BAPTEME",
+      beneficiaryMemberId: "mem-new",
+      beneficiaryName: "Oumar Dicko",
+      amount: 50000,
+      eventDate: "2027-04-10",
+      paymentMethod: "WAVE",
+      reference: "",
+      description: "",
+      allowUnpaidOverride: false,
+    })
+
+    expect(res.success).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it("enforces member monthlyFee and blocks contributions for EXEMPT members", async () => {
+    ;(prisma.familyMember.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      id: "mem-exempt",
+      status: "ACTIVE",
+      activityStatus: "EXEMPT",
+      monthlyFee: 0,
+    })
+
+    const exemptRes = await recordContributionAction({
+      memberId: "mem-exempt",
+      year: 2027,
+      month: 1,
+      monthsCount: 1,
+      amount: 2000,
+      paymentMethod: "WAVE",
+      reference: "",
+      note: "",
+    })
+    expect(exemptRes.success).toBe(false)
+    expect(exemptRes.error).toMatch(/exempté/i)
+
+    ;(prisma.familyMember.findUnique as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      id: "mem-active",
+      status: "ACTIVE",
+      activityStatus: "ACTIVE",
+      monthlyFee: 2000,
+    })
+
+    const mismatchRes = await recordContributionAction({
+      memberId: "mem-active",
+      year: 2027,
+      month: 1,
+      monthsCount: 1,
+      amount: 500,
+      paymentMethod: "WAVE",
+      reference: "",
+      note: "",
+    })
+    expect(mismatchRes.success).toBe(false)
+    expect(mismatchRes.error).toMatch(/2[\s\u00a0\u202f]?000 F CFA/i)
+  })
+
+  it("rejects javascript: URLs in addMediaAction", async () => {
+    const res = await addMediaAction("p1", {
+      url: "javascript:alert(1)",
+      type: "IMAGE",
+    })
+    expect(res.success).toBe(false)
+    expect(res.error).toMatch(/URL invalide/i)
+    expect(prisma.media.create).not.toHaveBeenCalled()
   })
 })
