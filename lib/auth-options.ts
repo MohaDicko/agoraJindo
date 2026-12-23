@@ -3,6 +3,13 @@ import { NextAuthOptions } from "next-auth"
 import { prisma } from "@/lib/prisma"
 import { ensureTreasuryDefaults } from "@/lib/ensure-treasury-defaults"
 import CredentialsProvider from "next-auth/providers/credentials"
+import { createHash, timingSafeEqual } from "crypto"
+
+function safeEqual(a: string, b: string): boolean {
+    const hashA = createHash("sha256").update(a).digest()
+    const hashB = createHash("sha256").update(b).digest()
+    return timingSafeEqual(hashA, hashB)
+}
 
 export const authOptions: NextAuthOptions = {
     adapter: PrismaAdapter(prisma),
@@ -29,15 +36,23 @@ export const authOptions: NextAuthOptions = {
                 const inputEmail = credentials.email.toLowerCase().trim()
                 const inputCode = credentials.code.trim()
 
-                // Unique compte Administrateur autorisé (indépendant du code famille en base)
-                if (inputEmail === "mohadicko95@gmail.com" && inputCode === "DEMO123") {
+                const expectedAdminEmail = (process.env.ADMIN_EMAIL || "mohadicko95@gmail.com").toLowerCase().trim()
+                const expectedAdminCode = process.env.ADMIN_ACCESS_CODE?.trim()
+
+                if (!expectedAdminCode) {
+                    console.error("[auth] ADMIN_ACCESS_CODE environment variable is missing.")
+                    return null
+                }
+
+                // Unique compte Administrateur autorisé (vérification à temps constant)
+                if (safeEqual(inputEmail, expectedAdminEmail) && safeEqual(inputCode, expectedAdminCode)) {
                     let family = await prisma.family.findFirst()
                     if (!family) {
                         family = await prisma.family.create({
                             data: {
                                 name: "Agora Jindo",
                                 description: "Groupe familial — Généalogie & Caisse Solidaire",
-                                inviteCode: "DEMO123",
+                                inviteCode: process.env.FAMILY_INVITE_CODE || "AGORA-JINDO",
                             }
                         })
                     }

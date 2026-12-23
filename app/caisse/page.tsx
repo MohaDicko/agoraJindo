@@ -15,6 +15,7 @@ import {
   TREASURY_START_MONTH,
   TREASURY_START_YEAR,
   getElapsedContributionMonths,
+  isTreasuryManager,
 } from "@/lib/treasury-utils"
 
 export const dynamic = "force-dynamic"
@@ -47,26 +48,30 @@ export default async function CaissePage() {
     }),
   ])
 
-  const members: SerializedMember[] = rawMembers.map((m) => ({
-    id: m.id,
-    userId: m.userId,
-    name: m.user.name || m.user.email || "Membre",
-    email: m.user.email || "",
-    role: m.role,
-    status: m.status,
-    activityStatus: m.activityStatus,
-    monthlyFee: m.monthlyFee,
-    phone: m.phone,
-    city: m.city,
-    profession: m.profession,
-    joinedAt: m.joinedAt.toISOString(),
-    validatedAt: m.validatedAt ? m.validatedAt.toISOString() : null,
-  }))
+  const canManage = isTreasuryManager(session?.user?.role)
+
+  const members: SerializedMember[] = rawMembers
+    .filter((m) => canManage || m.status === "ACTIVE")
+    .map((m) => ({
+      id: m.id,
+      userId: m.userId,
+      name: m.user.name || "Membre",
+      email: canManage ? m.user.email || "" : "",
+      role: m.role,
+      status: m.status,
+      activityStatus: m.activityStatus,
+      monthlyFee: m.monthlyFee,
+      phone: canManage ? m.phone : null,
+      city: m.city,
+      profession: m.profession,
+      joinedAt: m.joinedAt.toISOString(),
+      validatedAt: m.validatedAt ? m.validatedAt.toISOString() : null,
+    }))
 
   const contributions: SerializedContribution[] = rawContributions.map((c) => ({
     id: c.id,
     memberId: c.memberId,
-    memberName: c.member.user.name || c.member.user.email || "Membre",
+    memberName: c.member.user.name || "Membre",
     memberActivityStatus: c.member.activityStatus,
     year: c.year,
     month: c.month,
@@ -75,7 +80,7 @@ export default async function CaissePage() {
     reference: c.reference,
     note: c.note,
     paidAt: c.paidAt.toISOString(),
-    recordedByName: c.recordedBy.name || c.recordedBy.email || "Trésorier",
+    recordedByName: c.recordedBy.name || "Trésorier",
   }))
 
   const events: SerializedFamilyEvent[] = rawEvents.map((e) => ({
@@ -88,7 +93,7 @@ export default async function CaissePage() {
     paymentMethod: e.paymentMethod,
     reference: e.reference,
     description: e.description,
-    recordedByName: e.recordedBy.name || e.recordedBy.email || "Trésorier",
+    recordedByName: e.recordedBy.name || "Trésorier",
   }))
 
   const rules = rawRules.map((r) => ({
